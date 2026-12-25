@@ -253,8 +253,10 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
       const desiredRot = isHomeStation
         ? profile.homeRotationY
         : runtime.targetZone === 'gaming'
-          ? 0
-          : Math.PI * 0.5;
+          ? Math.PI / 2
+          : runtime.targetZone === 'coffee'
+            ? Math.PI
+            : Math.PI * 0.5;
       rotRef.current = THREE.MathUtils.lerp(rotRef.current, desiredRot, Math.min(1, dt * 6));
     }
 

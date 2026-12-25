@@ -820,37 +820,44 @@ export const OfficeFurniture: React.FC = () => {
         <mesh position={[1.4, 1.28, 0]}><cylinderGeometry args={[0.17, 0.17, 0.48, 10]} /><meshStandardMaterial color="#38bdf8" transparent opacity={0.62} /></mesh>
       </group>
 
-      {/* ---- 7. COFFEE BAR & LUNCH CAFETERIA ---- */}
+      {/* ---- 7. COFFEE BAR & LUNCH CAFETERIA (screened cleanly behind privacy wall, South of restroom corridor!) ---- */}
       <group>
-        <mesh position={[23.2, 0.52, -6.5]} castShadow receiveShadow><boxGeometry args={[6.8, 1.04, 1.25]} /><meshStandardMaterial color="#f8fafc" roughness={0.4} /></mesh>
-        <mesh position={[23.2, 1.06, -6.5]}><boxGeometry args={[7.0, 0.07, 1.34]} /><meshStandardMaterial color="#5c3a21" roughness={0.35} /></mesh>
+        {/* Two plants framing the quiet restroom corridor entrance behind the screen */}
+        <Plant position={[19.7, 0, -9.5]} variant="snake" scale={1.05} />
+        <Plant position={[26.9, 0, -9.5]} variant="fiddle" scale={1.05} />
+
+        {/* Coffee Bar Counter tucked flush against the Bistro side (Z = -4.9) facing South (+Z) toward sunlit lunch tables! */}
+        <mesh position={[23.4, 0.52, -4.95]} castShadow receiveShadow><boxGeometry args={[6.8, 1.04, 1.2]} /><meshStandardMaterial color="#f8fafc" roughness={0.4} /></mesh>
+        <mesh position={[23.4, 1.06, -4.95]}><boxGeometry args={[7.0, 0.07, 1.3]} /><meshStandardMaterial color="#5c3a21" roughness={0.35} /></mesh>
         {/* Detailed Espresso Machine + Drip Tray + Ceramic Cups */}
-        <mesh position={[21.2, 1.32, -6.5]}><boxGeometry args={[0.88, 0.52, 0.52]} /><meshStandardMaterial color="#1f2937" metalness={0.7} roughness={0.28} /></mesh>
-        <mesh position={[21.2, 1.12, -6.22]}><boxGeometry args={[0.72, 0.06, 0.18]} /><meshStandardMaterial color="#94a3b8" metalness={0.8} /></mesh>
+        <mesh position={[21.4, 1.32, -4.95]}><boxGeometry args={[0.88, 0.52, 0.52]} /><meshStandardMaterial color="#1f2937" metalness={0.7} roughness={0.28} /></mesh>
+        <mesh position={[21.4, 1.12, -4.67]}><boxGeometry args={[0.72, 0.06, 0.18]} /><meshStandardMaterial color="#94a3b8" metalness={0.8} /></mesh>
         {[-0.22, 0, 0.22].map((cx) => (
-          <mesh key={cx} position={[21.2 + cx, 1.63, -6.5]}><cylinderGeometry args={[0.055, 0.048, 0.11, 8]} /><meshStandardMaterial color="#f8fafc" /></mesh>
+          <mesh key={cx} position={[21.4 + cx, 1.63, -4.95]}><cylinderGeometry args={[0.055, 0.048, 0.11, 8]} /><meshStandardMaterial color="#f8fafc" /></mesh>
         ))}
         {/* Pastry Display Dome */}
-        <mesh position={[22.45, 1.28, -6.45]}><cylinderGeometry args={[0.28, 0.28, 0.34, 12]} /><meshStandardMaterial color="#e0f2fe" transparent opacity={0.45} /></mesh>
-        <mesh position={[22.45, 1.12, -6.45]}><cylinderGeometry args={[0.24, 0.24, 0.06, 12]} /><meshStandardMaterial color="#d97706" /></mesh>
+        <mesh position={[22.65, 1.28, -4.9]}><cylinderGeometry args={[0.28, 0.28, 0.34, 12]} /><meshStandardMaterial color="#e0f2fe" transparent opacity={0.45} /></mesh>
+        <mesh position={[22.65, 1.12, -4.9]}><cylinderGeometry args={[0.24, 0.24, 0.06, 12]} /><meshStandardMaterial color="#d97706" /></mesh>
         {/* Microwave */}
-        <mesh position={[23.7, 1.26, -6.5]}><boxGeometry args={[0.68, 0.36, 0.44]} /><meshStandardMaterial color="#cbd5e1" metalness={0.5} /></mesh>
-        {/* Tall Fridge with handles & freezer split */}
-        <mesh position={[26.2, 1.12, -6.6]} castShadow><boxGeometry args={[1.05, 2.24, 0.95]} /><meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.28} /></mesh>
-        <mesh position={[26.2, 1.48, -6.11]}><boxGeometry args={[1.02, 0.03, 0.03]} /><meshStandardMaterial color="#334155" /></mesh>
-        <mesh position={[25.82, 1.1, -6.08]}><cylinderGeometry args={[0.02, 0.02, 0.48, 6]} /><meshStandardMaterial color="#f8fafc" metalness={0.9} /></mesh>
-        <mesh position={[25.82, 1.82, -6.08]}><cylinderGeometry args={[0.02, 0.02, 0.32, 6]} /><meshStandardMaterial color="#f8fafc" metalness={0.9} /></mesh>
-        {[20.6, 21.8, 23.0, 24.2].map((sx) => (
-          <group key={sx} position={[sx, 0, -5.3]}>
+        <mesh position={[23.9, 1.26, -4.95]}><boxGeometry args={[0.68, 0.36, 0.44]} /><meshStandardMaterial color="#cbd5e1" metalness={0.5} /></mesh>
+        {/* Tall Fridge facing South (+Z) */}
+        <mesh position={[26.4, 1.12, -5.0]} castShadow><boxGeometry args={[1.05, 2.24, 0.95]} /><meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.28} /></mesh>
+        <mesh position={[26.4, 1.48, -4.51]}><boxGeometry args={[1.02, 0.03, 0.03]} /><meshStandardMaterial color="#334155" /></mesh>
+        <mesh position={[26.02, 1.1, -4.48]}><cylinderGeometry args={[0.02, 0.02, 0.48, 6]} /><meshStandardMaterial color="#f8fafc" metalness={0.9} /></mesh>
+        <mesh position={[26.02, 1.82, -4.48]}><cylinderGeometry args={[0.02, 0.02, 0.32, 6]} /><meshStandardMaterial color="#f8fafc" metalness={0.9} /></mesh>
+        {/* Bar Stools lined along South front of Coffee Bar */}
+        {[20.8, 22.0, 23.2, 24.4].map((sx) => (
+          <group key={sx} position={[sx, 0, -3.75]}>
             <mesh position={[0, 0.35, 0]}><cylinderGeometry args={[0.04, 0.04, 0.7, 8]} /><meshStandardMaterial color="#334155" /></mesh>
             <mesh position={[0, 0.22, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.15, 0.015, 6, 12]} /><meshStandardMaterial color="#475569" /></mesh>
             <mesh position={[0, 0.72, 0]}><cylinderGeometry args={[0.22, 0.22, 0.07, 12]} /><meshStandardMaterial color="#b45309" /></mesh>
           </group>
         ))}
+        {/* 3 Sunlit Lunch Bistro Tables */}
         {[
-          [20.2, 1.6],
-          [24.4, -0.8],
-          [24.4, 3.0],
+          [20.2, 1.4],
+          [24.6, 0.2],
+          [24.2, 3.6],
         ].map(([tx, tz], i) => (
           <group key={i} position={[tx, 0, tz]}>
             <mesh position={[0, 0.74, 0]} castShadow><cylinderGeometry args={[0.98, 0.98, 0.06, 16]} /><meshStandardMaterial color="#e5d5be" /></mesh>
@@ -861,19 +868,18 @@ export const OfficeFurniture: React.FC = () => {
         ))}
       </group>
 
-      {/* ---- 8. GAMING & RELAXATION LOUNGE (Zero-blur raised rug + Designer Sofa + grounded beanbags!) ---- */}
+      {/* ---- 8. GAMING & RELAXATION LOUNGE (Sofa directly aligned across from TV on East media wall!) ---- */}
       <group>
-        <mesh position={[21.8, 0.025, 12.2]} receiveShadow>
-          <boxGeometry args={[10.5, 0.034, 9.6]} />
+        <mesh position={[22.4, 0.025, 13.4]} receiveShadow>
+          <boxGeometry args={[10.4, 0.034, 9.6]} />
           <meshStandardMaterial map={gamingRugTex} roughness={0.92} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
         </mesh>
-        {/* Grounded Designer Indigo Sofa facing big TV (+Z) */}
-        <DesignerSofa position={[21.4, 0.042, 13.8]} rotationY={0} width={4.2} fabricColor="#3730a3" pillowColor="#f59e0b" />
-        {/* Grounded plush beanbags sitting flush on rug (y = 0.042) */}
-        <mesh position={[17.8, 0.36, 12.0]} scale={[1.25, 0.62, 1.15]}><sphereGeometry args={[0.52, 12, 10]} /><meshStandardMaterial color="#f59e0b" roughness={0.9} /></mesh>
-        <mesh position={[24.8, 0.36, 13.2]} scale={[1.25, 0.62, 1.15]}><sphereGeometry args={[0.52, 12, 10]} /><meshStandardMaterial color="#ec4899" roughness={0.9} /></mesh>
-        {/* Sleek lounge coffee table between sofa & TV */}
-        <group position={[21.4, 0.042, 15.8]}>
+
+        {/* Grounded Designer Indigo Sofa at X=21.6, Z=14.6 facing EAST (+X) directly toward TV! */}
+        <DesignerSofa position={[21.6, 0.042, 14.6]} rotationY={Math.PI / 2} width={4.2} fabricColor="#3730a3" pillowColor="#f59e0b" />
+
+        {/* Sleek walnut coffee table centered right between sofa & TV */}
+        <group position={[24.0, 0.042, 14.6]} rotation={[0, Math.PI / 2, 0]}>
           {[
             [-0.72, -0.32],
             [0.72, -0.32],
@@ -882,27 +888,39 @@ export const OfficeFurniture: React.FC = () => {
           ].map(([lx, lz], i) => (
             <mesh key={i} position={[lx, 0.16, lz]}><cylinderGeometry args={[0.028, 0.022, 0.32, 8]} /><meshStandardMaterial color="#1e293b" /></mesh>
           ))}
-          <mesh position={[0, 0.34, 0]} castShadow><boxGeometry args={[1.65, 0.05, 0.78]} /><meshStandardMaterial color="#5c3a21" roughness={0.4} /></mesh>
+          <mesh position={[0, 0.34, 0]} castShadow><boxGeometry args={[1.8, 0.05, 0.78]} /><meshStandardMaterial color="#5c3a21" roughness={0.4} /></mesh>
         </group>
-        {/* TV console + Game Console Box + 2 Controllers + Crisp Game Screen */}
-        <mesh position={[21.4, 0.36, 17.6]}><boxGeometry args={[3.6, 0.6, 0.58]} /><meshStandardMaterial color="#1e293b" /></mesh>
-        <mesh position={[20.5, 0.7, 17.55]}><boxGeometry args={[0.52, 0.1, 0.36]} /><meshStandardMaterial color="#0f172a" /></mesh>
-        <mesh position={[21.9, 0.69, 17.5]}><boxGeometry args={[0.2, 0.05, 0.12]} /><meshStandardMaterial color="#f8fafc" /></mesh>
-        <mesh position={[22.25, 0.69, 17.5]}><boxGeometry args={[0.2, 0.05, 0.12]} /><meshStandardMaterial color="#38bdf8" /></mesh>
-        <mesh position={[21.4, 1.72, 17.92]}><boxGeometry args={[3.1, 1.7, 0.09]} /><meshStandardMaterial color="#0f172a" /></mesh>
-        <mesh position={[21.4, 1.72, 17.86]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[2.86, 1.5]} />
-          <meshStandardMaterial map={gamingTvTex} emissiveMap={gamingTvTex} emissive="#ffffff" emissiveIntensity={0.62} />
-        </mesh>
-        {[9.5, 11.4].map((az, idx) => (
+
+        {/* Flanking plush beanbags right on either side of the TV/sofa setup */}
+        <mesh position={[23.8, 0.36, 12.1]} scale={[1.22, 0.62, 1.12]}><sphereGeometry args={[0.52, 12, 10]} /><meshStandardMaterial color="#f59e0b" roughness={0.9} /></mesh>
+        <mesh position={[23.8, 0.36, 17.1]} scale={[1.22, 0.62, 1.12]}><sphereGeometry args={[0.52, 12, 10]} /><meshStandardMaterial color="#ec4899" roughness={0.9} /></mesh>
+
+        {/* TV Media Console + Giant TV on East side (X=26.75, Z=14.6) facing WEST (-X) straight at the Sofa! */}
+        <group position={[26.75, 0.042, 14.6]} rotation={[0, -Math.PI / 2, 0]}>
+          <mesh position={[0, 0.32, 0]} castShadow><boxGeometry args={[3.8, 0.6, 0.6]} /><meshStandardMaterial color="#1e293b" /></mesh>
+          {/* Console box & 2 controllers */}
+          <mesh position={[-0.9, 0.67, 0.04]}><boxGeometry args={[0.52, 0.1, 0.36]} /><meshStandardMaterial color="#0f172a" /></mesh>
+          <mesh position={[0.4, 0.65, 0.06]}><boxGeometry args={[0.2, 0.05, 0.12]} /><meshStandardMaterial color="#f8fafc" /></mesh>
+          <mesh position={[0.75, 0.65, 0.06]}><boxGeometry args={[0.2, 0.05, 0.12]} /><meshStandardMaterial color="#38bdf8" /></mesh>
+          {/* Wall-stand TV panel facing straight WEST (-X) toward sofa! */}
+          <mesh position={[0, 1.66, -0.18]}><boxGeometry args={[3.3, 1.82, 0.1]} /><meshStandardMaterial color="#0f172a" /></mesh>
+          <mesh position={[0, 1.66, -0.12]}>
+            <planeGeometry args={[3.04, 1.6]} />
+            <meshStandardMaterial map={gamingTvTex} emissiveMap={gamingTvTex} emissive="#ffffff" emissiveIntensity={0.62} />
+          </mesh>
+        </group>
+
+        {/* Two Retro Arcade Cabinets neatly along East wall just North of TV */}
+        {[9.2, 11.0].map((az, idx) => (
           <group key={az} position={[26.7, 0, az]} rotation={[0, -Math.PI / 2, 0]}>
             <mesh position={[0, 1.0, 0]}><boxGeometry args={[0.92, 2.0, 0.84]} /><meshStandardMaterial color={idx === 0 ? '#581c87' : '#0f766e'} /></mesh>
             <mesh position={[0, 1.35, 0.44]}><planeGeometry args={[0.7, 0.54]} /><meshStandardMaterial map={arcadeTex} emissiveMap={arcadeTex} emissive="#ffffff" emissiveIntensity={0.8} /></mesh>
             <mesh position={[0, 0.96, 0.5]}><boxGeometry args={[0.82, 0.09, 0.34]} /><meshStandardMaterial color="#18181b" /></mesh>
           </group>
         ))}
-        {/* Detailed Foosball Table with white pitch lines, rubber handles & red/blue player pegs! */}
-        <group position={[20.8, 0, 8.6]}>
+
+        {/* Detailed Foosball Table */}
+        <group position={[19.4, 0, 9.6]}>
           <mesh position={[0, 0.82, 0]} castShadow><boxGeometry args={[1.7, 0.26, 0.98]} /><meshStandardMaterial color="#1e293b" /></mesh>
           <mesh position={[0, 0.96, 0]}><boxGeometry args={[1.56, 0.02, 0.84]} /><meshStandardMaterial color="#15803d" roughness={0.7} /></mesh>
           <mesh position={[0, 0.974, 0]}><boxGeometry args={[0.02, 0.01, 0.82]} /><meshStandardMaterial color="#f8fafc" /></mesh>
@@ -922,8 +940,8 @@ export const OfficeFurniture: React.FC = () => {
             </group>
           ))}
         </group>
-        <Plant position={[26.6, 0, 17.2]} variant="monstera" scale={1.3} />
-        <FloorLamp position={[18.2, 0, 15.8]} />
+        <Plant position={[18.2, 0, 17.2]} variant="monstera" scale={1.25} />
+        <FloorLamp position={[18.2, 0, 14.4]} />
       </group>
 
       {/* ---- 9. MINI SERVER ROOM ---- */}

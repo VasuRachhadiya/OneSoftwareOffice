@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crown, Hand, Rotate3D } from 'lucide-react';
+import { Crown, DoorClosed, Hand, Rotate3D } from 'lucide-react';
 import { ROOM_PRESETS } from '../data/rooms';
 import { useOfficeStore } from '../store/useOfficeStore';
 
@@ -8,6 +8,8 @@ export const RoomSwitcherBar: React.FC = () => {
   const goToRoom = useOfficeStore((s) => s.goToRoom);
   const panMode = useOfficeStore((s) => s.panMode);
   const setPanMode = useOfficeStore((s) => s.setPanMode);
+  const insideCabin = useOfficeStore((s) => s.insideCabin);
+  const exitCabin = useOfficeStore((s) => s.exitCurrentCabin);
 
   return (
     <div className="pointer-events-none fixed left-3 top-[66px] z-20 flex max-w-[calc(100vw-24px)] flex-col gap-1.5 sm:left-5">
@@ -44,6 +46,20 @@ export const RoomSwitcherBar: React.FC = () => {
           {panMode ? <Hand className="h-3 w-3" /> : <Rotate3D className="h-3 w-3" />}
           <span>{panMode ? 'Pan' : 'Orbit'}</span>
         </button>
+        {insideCabin && (
+          <>
+            <div className="mx-0.5 h-4 w-px bg-slate-300/80" />
+            <button
+              type="button"
+              onClick={() => exitCabin()}
+              className="flex items-center gap-1 rounded-xl bg-amber-500 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-sm transition hover:bg-amber-400 cursor-pointer"
+              title="Step outside the cabin and close the glass door"
+            >
+              <DoorClosed className="h-3 w-3" aria-hidden="true" />
+              <span>Exit {insideCabin.toUpperCase()}</span>
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

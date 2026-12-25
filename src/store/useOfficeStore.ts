@@ -164,8 +164,10 @@ export interface OfficeStoreState {
   setDoorOpen: (open: boolean) => void;
   triggerDoorAutoCycle: () => void;
   cabinDoors: Record<'boss' | 'conference' | 'server' | 'hr' | 'manager', boolean>;
+  insideCabin: 'boss' | 'conference' | 'server' | 'hr' | 'manager' | null;
   toggleCabinDoor: (cabin: 'boss' | 'conference' | 'server' | 'hr' | 'manager') => void;
   enterCabinDoor: (cabin: 'boss' | 'conference' | 'server' | 'hr' | 'manager') => void;
+  exitCurrentCabin: () => void;
   recentArrivals: string[];
   logArrival: (entry: string) => void;
 
@@ -460,29 +462,52 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
     hr: false,
     manager: false,
   },
+  insideCabin: null,
   toggleCabinDoor: (cabin) =>
     set((s) => ({ cabinDoors: { ...s.cabinDoors, [cabin]: !s.cabinDoors[cabin] } })),
   enterCabinDoor: (cabin) => {
-    const viewMap: Record<'boss' | 'conference' | 'server' | 'hr' | 'manager', { pos: [number, number, number]; target: [number, number, number]; room?: RoomPresetId }> = {
-      boss: { pos: [-19.4, 2.2, -9.2], target: [-22.6, 1.15, -13.4], room: 'boss' },
-      conference: { pos: [-17.4, 2.6, 3.3], target: [-23.8, 1.75, 3.3], room: 'conference' },
-      server: { pos: [-20.8, 2.2, 13.6], target: [-23.8, 1.4, 16.4] },
-      hr: { pos: [8.8, 2.3, -12.0], target: [7.85, 1.15, -15.2], room: 'hr' },
-      manager: { pos: [16.0, 2.3, -12.0], target: [15.05, 1.15, -15.2], room: 'hr' },
+    const insideMap: Record<'boss' | 'conference' | 'server' | 'hr' | 'manager', { pos: [number, number, number]; target: [number, number, number]; room?: RoomPresetId }> = {
+      boss: { pos: [-19.8, 2.25, -9.6], target: [-22.4, 1.15, -13.2], room: 'boss' },
+      conference: { pos: [-17.8, 2.5, 3.3], target: [-24.0, 1.8, 3.3], room: 'conference' },
+      server: { pos: [-21.0, 2.2, 14.0], target: [-23.8, 1.4, 16.4] },
+      hr: { pos: [8.4, 2.25, -11.9], target: [7.85, 1.15, -15.2], room: 'hr' },
+      manager: { pos: [15.6, 2.25, -11.9], target: [15.05, 1.15, -15.2], room: 'hr' },
     };
-    const dest = viewMap[cabin];
+    const outsideMap: Record<'boss' | 'conference' | 'server' | 'hr' | 'manager', { pos: [number, number, number]; target: [number, number, number] }> = {
+      boss: { pos: [-11.5, 3.4, -5.8], target: [-19.2, 1.4, -10.2] },
+      conference: { pos: [-10.6, 3.2, 3.3], target: [-18.2, 1.5, 3.3] },
+      server: { pos: [-15.2, 3.0, 16.6], target: [-22.4, 1.5, 16.4] },
+      hr: { pos: [10.2, 3.1, -6.2], target: [8.2, 1.35, -12.8] },
+      manager: { pos: [17.4, 3.1, -6.2], target: [15.2, 1.35, -12.8] },
+    };
+
+    const current = get().insideCabin;
+    if (current === cabin) {
+      // 2nd click: step back OUTSIDE and close the door!
+      const out = outsideMap[cabin];
+      set((s) => ({
+        insideCabin: null,
+        cabinDoors: { ...s.cabinDoors, [cabin]: false },
+        cameraRequest: { position: out.pos, target: out.target, instant: false, seq: s.cameraRequest.seq + 1 },
+      }));
+      return;
+    }
+
+    // 1st click: open the door and glide smoothly INSIDE!
+    const dest = insideMap[cabin];
     set((s) => ({
-      cabinDoors: { ...s.cabinDoors, [cabin]: !s.cabinDoors[cabin] },
+      insideCabin: cabin,
+      cabinDoors: { ...s.cabinDoors, [cabin]: true },
       activeRoom: dest.room ?? s.activeRoom,
       focusedEmployeeId: null,
       workstationOpenId: null,
-      cameraRequest: {
-        position: dest.pos,
-        target: dest.target,
-        instant: false,
-        seq: s.cameraRequest.seq + 1,
-      },
+      cameraRequest: { position: dest.pos, target: dest.target, instant: false, seq: s.cameraRequest.seq + 1 },
     }));
+  },
+  exitCurrentCabin: () => {
+    const cur = get().insideCabin;
+    if (!cur) return;
+    get().enterCabinDoor(cur);
   },
   recentArrivals: [
     '09:00 AM — Morning shift opened by Victor Kowalski',
@@ -559,6 +584,11 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
     const preset = ROOM_PRESET_MAP[room];
     set((s) => ({
       activeRoom: room,
+      insideCabin: null,
+      cabinDoors:
+        room === 'full' || room === 'workstations' || room === 'reception' || room === 'lounge'
+          ? { boss: false, conference: false, server: false, hr: false, manager: false }
+          : s.cabinDoors,
       focusedEmployeeId: null,
       workstationOpenId: null,
       cameraRequest: {

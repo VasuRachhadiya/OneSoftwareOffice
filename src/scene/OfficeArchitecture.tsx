@@ -435,6 +435,19 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
         <mesh position={[25.6, 2.95, -11.02]}><boxGeometry args={[1.45, 0.42, 0.06]} /><meshStandardMaterial color="#0f172a" /></mesh>
         <Text position={[21.4, 2.95, -10.97]} fontSize={0.18} color="#38bdf8" anchorX="center" anchorY="middle">MEN</Text>
         <Text position={[25.6, 2.95, -10.97]} fontSize={0.18} color="#f472b6" anchorX="center" anchorY="middle">WOMEN</Text>
+
+        {/* Architectural wood-slat privacy screen cleanly separating Restroom corridor from Coffee Bar! */}
+        <mesh position={[23.5, 1.35, -5.8]} castShadow receiveShadow>
+          <boxGeometry args={[8.4, 2.7, 0.22]} />
+          <meshStandardMaterial map={slatTex} roughness={0.7} />
+        </mesh>
+        <mesh position={[23.5, 2.72, -5.8]}>
+          <boxGeometry args={[8.5, 0.08, 0.26]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.38} />
+        </mesh>
+        <Text position={[23.5, 2.28, -5.66]} fontSize={0.28} color="#f8fafc" anchorX="center" anchorY="middle">
+          COFFEE &amp; BISTRO
+        </Text>
       </group>
 
       {/* ---- 6. Reception Feature Wall with Backlit "OneSoftwareOffice" Logo ---- */}
