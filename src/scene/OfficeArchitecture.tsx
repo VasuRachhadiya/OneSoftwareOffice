@@ -4,7 +4,9 @@ import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { OFFICE_BOUNDS } from '../data/rooms';
 import { useOfficeStore } from '../store/useOfficeStore';
+import type { CabinId } from '../types/office';
 import type { LightingProfile } from '../utils/timeLighting';
+import { RestroomInterior } from './RestroomInterior';
 import {
   drawClockCanvas,
   getBrandLogoTexture,
@@ -92,7 +94,7 @@ const GlassPartition: React.FC<{
  * - Clicking any door smoothly swings it open AND flies the camera right inside that cabin/office!
  */
 const GlassCabinDoor: React.FC<{
-  cabinId: 'boss' | 'conference' | 'server' | 'hr' | 'manager';
+  cabinId: CabinId;
   position: [number, number, number];
   axis?: 'x' | 'z';
   width?: number;
@@ -162,6 +164,78 @@ const GlassCabinDoor: React.FC<{
         </mesh>
         <mesh position={[width - 0.34, 1.15, 0.065]}><cylinderGeometry args={[0.02, 0.02, 0.72, 8]} /><meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.18} /></mesh>
         <mesh position={[width - 0.34, 1.15, -0.065]}><cylinderGeometry args={[0.02, 0.02, 0.72, 8]} /><meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.18} /></mesh>
+      </group>
+    </group>
+  );
+};
+
+/**
+ * Real solid opaque restroom door (complete privacy when closed!):
+ * 1st click swings door INWARD and glides camera smoothly inside the tiled restroom;
+ * 2nd click swings door closed and returns smoothly to the corridor!
+ */
+const SolidRestroomDoor: React.FC<{
+  cabinId: 'restroom_men' | 'restroom_women';
+  position: [number, number, number];
+  label: string;
+  accent: string;
+}> = ({ cabinId, position, label, accent }) => {
+  const isOpen = useOfficeStore((s) => s.cabinDoors[cabinId]);
+  const enterCabin = useOfficeStore((s) => s.enterCabinDoor);
+  const leafRef = useRef<THREE.Group>(null);
+  const width = 1.5;
+  const doorH = 2.65;
+
+  useFrame((_, delta) => {
+    if (!leafRef.current) return;
+    const targetAngle = isOpen ? 1.32 : 0; // swings cleanly inward (-Z)
+    leafRef.current.rotation.y = THREE.MathUtils.lerp(
+      leafRef.current.rotation.y,
+      targetAngle,
+      Math.min(1, delta * 5.6)
+    );
+  });
+
+  return (
+    <group
+      position={position}
+      onClick={(e) => {
+        e.stopPropagation();
+        enterCabin(cabinId);
+      }}
+      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { document.body.style.cursor = 'default'; }}
+    >
+      {/* Door jamb frame */}
+      <mesh position={[-width / 2 + 0.04, doorH / 2, 0]}><boxGeometry args={[0.09, doorH, 0.32]} /><meshStandardMaterial color="#1e293b" metalness={0.45} /></mesh>
+      <mesh position={[width / 2 - 0.04, doorH / 2, 0]}><boxGeometry args={[0.09, doorH, 0.32]} /><meshStandardMaterial color="#1e293b" metalness={0.45} /></mesh>
+      <mesh position={[0, doorH + 0.03, 0]}><boxGeometry args={[width, 0.08, 0.32]} /><meshStandardMaterial color="#1e293b" metalness={0.45} /></mesh>
+
+      {/* Overhead LED Sign Plaque */}
+      <mesh position={[0, 3.05, 0.16]}><boxGeometry args={[1.48, 0.42, 0.06]} /><meshStandardMaterial color="#0f172a" /></mesh>
+      <Text position={[0, 3.05, 0.21]} fontSize={0.18} color={accent} anchorX="center" anchorY="middle">
+        {label}
+      </Text>
+
+      {/* Hinged opaque door leaf with metallic kickplate & dual push/pull handles */}
+      <group ref={leafRef} position={[-width / 2 + 0.09, 0, 0]}>
+        <mesh position={[(width - 0.18) / 2, doorH / 2, 0]} castShadow>
+          <boxGeometry args={[width - 0.18, doorH - 0.04, 0.08]} />
+          <meshStandardMaterial color="#475569" roughness={0.48} metalness={0.15} />
+        </mesh>
+        {/* Brushed stainless bottom kickplate */}
+        <mesh position={[(width - 0.18) / 2, 0.14, 0.046]}>
+          <boxGeometry args={[width - 0.22, 0.22, 0.01]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.28} />
+        </mesh>
+        {/* Frosted opaque occupancy accent bar */}
+        <mesh position={[(width - 0.18) / 2, 1.56, 0.046]}>
+          <boxGeometry args={[0.38, 0.08, 0.01]} />
+          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.45} />
+        </mesh>
+        {/* Pull/push vertical handles on BOTH outside & inside faces */}
+        <mesh position={[width - 0.34, 1.15, 0.075]}><cylinderGeometry args={[0.02, 0.02, 0.56, 8]} /><meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.18} /></mesh>
+        <mesh position={[width - 0.34, 1.15, -0.075]}><cylinderGeometry args={[0.02, 0.02, 0.56, 8]} /><meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.18} /></mesh>
       </group>
     </group>
   );
@@ -417,8 +491,21 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
         <mesh position={[28.0, 2.0, -15.06]} castShadow receiveShadow><boxGeometry args={[0.28, 4.0, 7.45]} /><meshStandardMaterial color="#dfe3e8" roughness={0.72} /></mesh>
         {/* North exterior wall: X = 18.86..27.79 */}
         <mesh position={[23.325, 2.0, -19.0]} castShadow receiveShadow><boxGeometry args={[8.93, 4.0, 0.28]} /><meshStandardMaterial color="#e7e5e4" roughness={0.78} /></mesh>
-        {/* South front wall: full width X = 18.86..28.14 */}
-        <mesh position={[23.5, 2.0, -11.2]} castShadow receiveShadow><boxGeometry args={[9.28, 4.0, 0.28]} /><meshStandardMaterial color="#f1f5f9" roughness={0.74} /></mesh>
+        {/* South front wall split around real MEN (20.65..22.15) & WOMEN (24.85..26.35) door openings! */}
+        <mesh position={[19.755, 2.0, -11.2]} castShadow receiveShadow><boxGeometry args={[1.79, 4.0, 0.28]} /><meshStandardMaterial color="#f1f5f9" roughness={0.74} /></mesh>
+        <mesh position={[23.5, 2.0, -11.2]} castShadow receiveShadow><boxGeometry args={[2.7, 4.0, 0.28]} /><meshStandardMaterial color="#f1f5f9" roughness={0.74} /></mesh>
+        <mesh position={[27.245, 2.0, -11.2]} castShadow receiveShadow><boxGeometry args={[1.79, 4.0, 0.28]} /><meshStandardMaterial color="#f1f5f9" roughness={0.74} /></mesh>
+        {/* Upper lintels directly above both real doorways (Y = 2.65..4.00) */}
+        <mesh position={[21.4, 3.325, -11.2]} castShadow receiveShadow><boxGeometry args={[1.5, 1.35, 0.28]} /><meshStandardMaterial color="#f1f5f9" roughness={0.74} /></mesh>
+        <mesh position={[25.6, 3.325, -11.2]} castShadow receiveShadow><boxGeometry args={[1.5, 1.35, 0.28]} /><meshStandardMaterial color="#f1f5f9" roughness={0.74} /></mesh>
+
+        {/* Real interactive hinged MEN & WOMEN doors (1st click enters inside, 2nd click exits & closes!) */}
+        <SolidRestroomDoor cabinId="restroom_men" position={[21.4, 0, -11.2]} label="MEN" accent="#38bdf8" />
+        <SolidRestroomDoor cabinId="restroom_women" position={[25.6, 0, -11.2]} label="WOMEN" accent="#f472b6" />
+
+        {/* Fully furnished real tiled interiors (stalls, toilets, urinals, marble double vanities, LED mirrors!) */}
+        <RestroomInterior tileTex={tileTex} />
+
         {/* Solid opaque roof cap resting cleanly on top of walls (Y = 4.00..4.22) */}
         <mesh position={[23.5, 4.11, -15.1]} receiveShadow><boxGeometry args={[9.32, 0.22, 8.12]} /><meshStandardMaterial color="#cbd5e1" roughness={0.65} /></mesh>
         {/* Parapet lip sitting cleanly on top of roof (bottom = 4.22) */}
@@ -426,15 +513,6 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
         <Text position={[23.5, 4.24, -15.1]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.55} color="#475569" anchorX="center" anchorY="middle">
           RESTROOMS
         </Text>
-        {/* Solid opaque doors cleanly in front of South wall (-11.06) */}
-        <mesh position={[21.4, 1.32, -11.0]}><boxGeometry args={[1.32, 2.64, 0.08]} /><meshStandardMaterial color="#64748b" roughness={0.55} /></mesh>
-        <mesh position={[21.92, 1.25, -10.93]}><boxGeometry args={[0.05, 0.26, 0.05]} /><meshStandardMaterial color="#e2e8f0" metalness={0.85} roughness={0.22} /></mesh>
-        <mesh position={[25.6, 1.32, -11.0]}><boxGeometry args={[1.32, 2.64, 0.08]} /><meshStandardMaterial color="#64748b" roughness={0.55} /></mesh>
-        <mesh position={[25.08, 1.25, -10.93]}><boxGeometry args={[0.05, 0.26, 0.05]} /><meshStandardMaterial color="#e2e8f0" metalness={0.85} roughness={0.22} /></mesh>
-        <mesh position={[21.4, 2.95, -11.02]}><boxGeometry args={[1.45, 0.42, 0.06]} /><meshStandardMaterial color="#0f172a" /></mesh>
-        <mesh position={[25.6, 2.95, -11.02]}><boxGeometry args={[1.45, 0.42, 0.06]} /><meshStandardMaterial color="#0f172a" /></mesh>
-        <Text position={[21.4, 2.95, -10.97]} fontSize={0.18} color="#38bdf8" anchorX="center" anchorY="middle">MEN</Text>
-        <Text position={[25.6, 2.95, -10.97]} fontSize={0.18} color="#f472b6" anchorX="center" anchorY="middle">WOMEN</Text>
 
         {/* Architectural wood-slat privacy screen cleanly separating Restroom corridor from Coffee Bar! */}
         <mesh position={[23.5, 1.35, -5.8]} castShadow receiveShadow>

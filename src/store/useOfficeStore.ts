@@ -3,6 +3,7 @@ import { EMPLOYEES, EMPLOYEE_MAP } from '../data/employees';
 import { BREAK_WAYPOINTS, ROOM_PRESET_MAP } from '../data/rooms';
 import { INITIAL_CLIENT_TICKETS } from '../data/templates';
 import type {
+  CabinId,
   ClientTicket,
   DataPulseEvent,
   EmployeeId,
@@ -163,10 +164,10 @@ export interface OfficeStoreState {
   doorOpen: boolean;
   setDoorOpen: (open: boolean) => void;
   triggerDoorAutoCycle: () => void;
-  cabinDoors: Record<'boss' | 'conference' | 'server' | 'hr' | 'manager', boolean>;
-  insideCabin: 'boss' | 'conference' | 'server' | 'hr' | 'manager' | null;
-  toggleCabinDoor: (cabin: 'boss' | 'conference' | 'server' | 'hr' | 'manager') => void;
-  enterCabinDoor: (cabin: 'boss' | 'conference' | 'server' | 'hr' | 'manager') => void;
+  cabinDoors: Record<CabinId, boolean>;
+  insideCabin: CabinId | null;
+  toggleCabinDoor: (cabin: CabinId) => void;
+  enterCabinDoor: (cabin: CabinId) => void;
   exitCurrentCabin: () => void;
   recentArrivals: string[];
   logArrival: (entry: string) => void;
@@ -461,24 +462,30 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
     server: false,
     hr: false,
     manager: false,
+    restroom_men: false,
+    restroom_women: false,
   },
   insideCabin: null,
   toggleCabinDoor: (cabin) =>
     set((s) => ({ cabinDoors: { ...s.cabinDoors, [cabin]: !s.cabinDoors[cabin] } })),
   enterCabinDoor: (cabin) => {
-    const insideMap: Record<'boss' | 'conference' | 'server' | 'hr' | 'manager', { pos: [number, number, number]; target: [number, number, number]; room?: RoomPresetId }> = {
+    const insideMap: Record<CabinId, { pos: [number, number, number]; target: [number, number, number]; room?: RoomPresetId }> = {
       boss: { pos: [-19.8, 2.25, -9.6], target: [-22.4, 1.15, -13.2], room: 'boss' },
       conference: { pos: [-17.8, 2.5, 3.3], target: [-24.0, 1.8, 3.3], room: 'conference' },
       server: { pos: [-21.0, 2.2, 14.0], target: [-23.8, 1.4, 16.4] },
       hr: { pos: [8.4, 2.25, -11.9], target: [7.85, 1.15, -15.2], room: 'hr' },
       manager: { pos: [15.6, 2.25, -11.9], target: [15.05, 1.15, -15.2], room: 'hr' },
+      restroom_men: { pos: [21.4, 2.05, -12.1], target: [21.3, 1.25, -16.8] },
+      restroom_women: { pos: [25.6, 2.05, -12.1], target: [25.7, 1.25, -16.8] },
     };
-    const outsideMap: Record<'boss' | 'conference' | 'server' | 'hr' | 'manager', { pos: [number, number, number]; target: [number, number, number] }> = {
+    const outsideMap: Record<CabinId, { pos: [number, number, number]; target: [number, number, number] }> = {
       boss: { pos: [-11.5, 3.4, -5.8], target: [-19.2, 1.4, -10.2] },
       conference: { pos: [-10.6, 3.2, 3.3], target: [-18.2, 1.5, 3.3] },
       server: { pos: [-15.2, 3.0, 16.6], target: [-22.4, 1.5, 16.4] },
       hr: { pos: [10.2, 3.1, -6.2], target: [8.2, 1.35, -12.8] },
       manager: { pos: [17.4, 3.1, -6.2], target: [15.2, 1.35, -12.8] },
+      restroom_men: { pos: [21.4, 2.75, -7.8], target: [21.4, 1.5, -11.2] },
+      restroom_women: { pos: [25.6, 2.75, -7.8], target: [25.6, 1.5, -11.2] },
     };
 
     const current = get().insideCabin;
@@ -587,7 +594,15 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
       insideCabin: null,
       cabinDoors:
         room === 'full' || room === 'workstations' || room === 'reception' || room === 'lounge'
-          ? { boss: false, conference: false, server: false, hr: false, manager: false }
+          ? {
+              boss: false,
+              conference: false,
+              server: false,
+              hr: false,
+              manager: false,
+              restroom_men: false,
+              restroom_women: false,
+            }
           : s.cabinDoors,
       focusedEmployeeId: null,
       workstationOpenId: null,

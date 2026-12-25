@@ -18,12 +18,12 @@ export function LivingOfficeController() {
       const runtime = state.employees[empId as keyof typeof state.employees];
       if (!runtime || runtime.status === 'working' || runtime.status === 'waiting') return;
 
-      // Keep ~half of builders seated at desks at any moment
+      // Keep ~40-50% of builders exploring when idle so the floor feels genuinely alive!
       const roamingCount = BUILDER_EMPLOYEES.filter(
         (b) => state.employees[b.id].targetZone !== 'desk'
       ).length;
 
-      if (runtime.targetZone !== 'desk' && (roamingCount > 5 || Math.random() < 0.45)) {
+      if (runtime.targetZone !== 'desk' && (roamingCount > 6 || Math.random() < 0.42)) {
         state.updateEmployee(empId as keyof typeof state.employees, {
           targetZone: 'desk',
           targetPosition: EMPLOYEE_MAP[empId as keyof typeof EMPLOYEE_MAP].homePosition,
@@ -33,7 +33,7 @@ export function LivingOfficeController() {
         return;
       }
 
-      if (roamingCount >= 5) return;
+      if (roamingCount >= 6) return;
 
       const occupied = new Set(
         BUILDER_EMPLOYEES.filter((b) => state.employees[b.id].targetZone !== 'desk').map((b) =>
@@ -49,6 +49,7 @@ export function LivingOfficeController() {
         lunch: 'Having a snack in the Lunch Bistro',
         gaming: 'Playing in the Gaming Lounge',
         restroom: 'Stepped over to the Restrooms',
+        hallway: 'Stretching legs in the corridor',
         patio: 'Taking fresh air by the coastal patio',
       };
 
@@ -60,23 +61,23 @@ export function LivingOfficeController() {
       });
     };
 
-    // Initial gentle offset so the office feels alive shortly after loading
+    // Start exploring quickly (~0.9s) so the office feels alive right away
     const initialId = window.setTimeout(() => {
       const state = useOfficeStore.getState();
       if (state.isBuilding) return;
-      ['research', 'designer', 'copywriter', 'qa', 'security'].forEach((id) => {
+      ['research', 'designer', 'copywriter', 'qa', 'security', 'database'].forEach((id) => {
         pickDestination(id);
       });
-    }, 3200);
+    }, 900);
 
-    // Every 6.5s let 1–2 idle employees rotate between desks, coffee, lunch, gaming, restroom, patio
+    // Every 4.5s rotate 1–2 idle builders across the entire studio & patio
     const intervalId = window.setInterval(() => {
       const state = useOfficeStore.getState();
       if (state.isBuilding) return;
       const shuffled = [...BUILDER_EMPLOYEES].sort(() => Math.random() - 0.5);
       pickDestination(shuffled[0].id);
-      if (Math.random() > 0.45) pickDestination(shuffled[1].id);
-    }, 6500);
+      if (Math.random() > 0.35) pickDestination(shuffled[1].id);
+    }, 4500);
 
     return () => {
       window.clearTimeout(initialId);

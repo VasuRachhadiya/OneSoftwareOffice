@@ -41,6 +41,15 @@ export type ShoeStyle = 'sneakers' | 'loafers' | 'formal' | 'boots';
 
 export type AccessoryType = 'glasses' | 'headphones' | 'lanyard' | 'watch' | 'cap' | 'badge';
 
+export type CabinId =
+  | 'boss'
+  | 'conference'
+  | 'server'
+  | 'hr'
+  | 'manager'
+  | 'restroom_men'
+  | 'restroom_women';
+
 export type ActivityZone =
   | 'desk'
   | 'coffee'
@@ -48,6 +57,7 @@ export type ActivityZone =
   | 'gaming'
   | 'restroom'
   | 'patio'
+  | 'hallway'
   | 'reception'
   | 'door'
   | 'hr'

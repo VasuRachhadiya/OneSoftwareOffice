@@ -7,7 +7,6 @@ import type { GraphicsQuality } from '../types/office';
 import type { LightingProfile } from '../utils/timeLighting';
 import {
   getAsphaltTexture,
-  getBeachSandTexture,
   getGrassTexture,
   getPlazaStoneTexture,
   getTowerWindowsTexture,
@@ -34,7 +33,8 @@ const SOUTH_AVE_Z = 39.0;
 const SOUTH_HALF_W = 8.4; // 16.8m 4-lane South Main Coastal Avenue (30.6..47.4)
 const NORTH_RD_Z = -36.4;
 const NORTH_HALF_W = 7.2; // 14.4m 4-lane North Waterfront Beach Road (-43.6..-29.2)
-const SHORE_Z = -73.8;
+const BEACH_START_Z = -46.6;
+const OCEAN_WATER_Y = -0.72;
 
 /** Graceful swaying coastal palm tree */
 const PalmTree: React.FC<{
@@ -343,10 +343,14 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
   const lampsLit = isEvening || isGolden;
 
   const grassTex = useMemo(() => getGrassTexture(), []);
-  const sandTex = useMemo(() => getBeachSandTexture(), []);
   const plazaTex = useMemo(() => getPlazaStoneTexture(), []);
   const asphaltTex = useMemo(() => getAsphaltTexture(), []);
   const towerTex = useMemo(() => getTowerWindowsTexture(isEvening), [isEvening]);
+  const sunPos: [number, number, number] = isEvening
+    ? [-65, 52, -145]
+    : isGolden
+      ? [38, 18, -165]
+      : [48, 78, -135];
 
   const skyMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
@@ -397,13 +401,13 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
       boatsRef.current.children.forEach((boat, idx) => {
         boat.rotation.z = Math.sin(t * 0.72 + idx * 1.4) * 0.032;
         boat.rotation.x = Math.cos(t * 0.58 + idx) * 0.018;
-        boat.position.y = -0.8 + Math.sin(t * 0.95 + idx) * 0.1;
+        boat.position.y = -0.74 + Math.sin(t * 0.95 + idx) * 0.09;
       });
     }
     if (motorboatRef.current) {
       motorboatRef.current.position.x += delta * 4.4;
       if (motorboatRef.current.position.x > 125) motorboatRef.current.position.x = -125;
-      motorboatRef.current.position.y = -0.78 + Math.sin(t * 1.8) * 0.07;
+      motorboatRef.current.position.y = -0.73 + Math.sin(t * 1.8) * 0.06;
       motorboatRef.current.rotation.z = Math.sin(t * 1.6) * 0.025;
     }
   });
@@ -444,8 +448,8 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         <sphereGeometry args={[280, 28, 16]} />
       </mesh>
 
-      {/* Sun / Moon over the open North ocean horizon */}
-      <mesh position={isEvening ? [-65, 52, -145] : isGolden ? [38, 18, -165] : [48, 78, -135]}>
+      {/* Sun / Moon over the open North ocean horizon (exact same vector passed to ocean reflection!) */}
+      <mesh position={sunPos}>
         <sphereGeometry args={[isEvening ? 4.8 : isGolden ? 9.0 : 6.8, 16, 16]} />
         <meshBasicMaterial color={isEvening ? '#e2e8f0' : isGolden ? '#fde68a' : '#fffbe6'} />
       </mesh>
@@ -487,17 +491,11 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         <meshStandardMaterial map={grassTex} roughness={0.95} />
       </mesh>
 
-      {/* ---- NORTH BEACH STRIP (Strictly North of waterfront seawall: Z = -46.8..-76.5) ---- */}
-      <mesh position={[0, gY - 0.28, -61.65]} receiveShadow>
-        <boxGeometry args={[420, 0.48, 29.7]} />
-        <meshStandardMaterial map={sandTex} roughness={0.96} />
-      </mesh>
-
       {/* Stone Coastal Seawall Balustrade separating promenade from beach (with viewing opening at Pier X = +10) */}
       <mesh position={[-91.8, gY + 0.36, -46.5]} castShadow><boxGeometry args={[196.4, 0.82, 0.56]} /><meshStandardMaterial color="#d6d3cb" roughness={0.78} /></mesh>
       <mesh position={[101.8, gY + 0.36, -46.5]} castShadow><boxGeometry args={[176.4, 0.82, 0.56]} /><meshStandardMaterial color="#d6d3cb" roughness={0.78} /></mesh>
 
-      {/* Timber Coastal Pier extending straight over beach & surf into turquoise water */}
+      {/* Timber Coastal Pier extending straight over sloped beach & surf into turquoise water */}
       <group position={[10, gY - 0.08, -70.4]}>
         <mesh position={[0, 0.2, 0]} receiveShadow><boxGeometry args={[6.8, 0.24, 48]} /><meshStandardMaterial color="#a67c52" roughness={0.78} /></mesh>
         {[-3.1, 3.1].map((rx) =>
@@ -510,21 +508,27 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         )}
       </group>
 
-      {/* ---- REALISTIC GLSL ANIMATED COASTAL OCEAN (organic waves, depth gradient, sun glints, rolling surf!) ---- */}
-      <RealisticOcean lighting={lighting} quality={quality} shoreZ={SHORE_Z} baseY={gY - 0.34} />
+      {/* ---- REAL SLOPING BEACH + GLSL ANIMATED OCEAN (real sun reflections, zero covered water!) ---- */}
+      <RealisticOcean
+        lighting={lighting}
+        quality={quality}
+        beachStartZ={BEACH_START_Z}
+        waterY={OCEAN_WATER_Y}
+        sunPos={sunPos}
+      />
 
-      {/* Beach Umbrellas */}
+      {/* Beach Umbrellas seated cleanly on the gentle sloped golden beach */}
       {BEACH_UMBRELLAS.map(([bx, bz, col, tilt], i) => (
-        <BeachUmbrella key={i} pos={[bx, bz]} color={col} tilt={tilt} y={gY - 0.04} />
+        <BeachUmbrella key={i} pos={[bx, bz]} color={col} tilt={tilt} y={-0.5} />
       ))}
 
-      {/* Realistic Coastal Sailing Yachts & Cruising Motorboat */}
+      {/* Realistic Coastal Sailing Yachts & Cruising Motorboat floating cleanly at sea level */}
       <group ref={boatsRef}>
-        <RealisticYacht position={[-46, -0.8, -104]} rotY={0.35} stripeColor="#0284c7" scale={1.15} />
-        <RealisticYacht position={[12, -0.8, -124]} rotY={-0.28} stripeColor="#0f766e" scale={1.25} />
-        <RealisticYacht position={[62, -0.8, -108]} rotY={2.72} stripeColor="#1e3a8a" scale={1.1} />
+        <RealisticYacht position={[-46, -0.74, -104]} rotY={0.35} stripeColor="#0284c7" scale={1.15} />
+        <RealisticYacht position={[12, -0.74, -124]} rotY={-0.28} stripeColor="#0f766e" scale={1.25} />
+        <RealisticYacht position={[62, -0.74, -108]} rotY={2.72} stripeColor="#1e3a8a" scale={1.1} />
       </group>
-      <group ref={motorboatRef} position={[-28, -0.78, -92]}>
+      <group ref={motorboatRef} position={[-28, -0.73, -92]}>
         <RealisticMotorboat position={[0, 0, 0]} rotY={0} />
       </group>
 

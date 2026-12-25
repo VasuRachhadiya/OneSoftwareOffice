@@ -53,10 +53,17 @@ export const RoomSwitcherBar: React.FC = () => {
               type="button"
               onClick={() => exitCabin()}
               className="flex items-center gap-1 rounded-xl bg-amber-500 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-sm transition hover:bg-amber-400 cursor-pointer"
-              title="Step outside the cabin and close the glass door"
+              title="Step outside and close the door"
             >
               <DoorClosed className="h-3 w-3" aria-hidden="true" />
-              <span>Exit {insideCabin.toUpperCase()}</span>
+              <span>
+                Exit{' '}
+                {insideCabin === 'restroom_men'
+                  ? "MEN'S RESTROOM"
+                  : insideCabin === 'restroom_women'
+                    ? "WOMEN'S RESTROOM"
+                    : insideCabin.toUpperCase()}
+              </span>
             </button>
           </>
         )}

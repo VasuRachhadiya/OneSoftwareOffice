@@ -7,155 +7,263 @@ import type { LightingProfile } from '../utils/timeLighting';
 interface RealisticOceanProps {
   lighting: LightingProfile;
   quality: GraphicsQuality;
-  shoreZ: number;
-  baseY: number;
+  /** Z where the seawall ends and the dry sandy beach begins (e.g. -46.6) */
+  beachStartZ: number;
+  /** Mean sea level height Y (e.g. -0.72) */
+  waterY: number;
+  /** Actual world position of the visible sun/moon sphere so wave reflections align with it! */
+  sunPos: [number, number, number];
 }
 
 /**
- * Natural GLSL Coastal Ocean Shader:
- * - Subtle rolling multi-directional swells (vertex + fragment wave normals)
- * - Natural depth gradient (shallow translucent turquoise near beach → cerulean → deep sapphire horizon)
- * - Fresnel sky reflection + sparkling specular sun glints reflecting current time-of-day
- * - Organic curved animated whitewater surf foam lapping up the wet beach sand!
+ * Exact elevation of the gently sloping sandy beach & submerged seabed.
+ * Shared identically by the 3D beach mesh AND the GLSL water depth gradient
+ * so waves lap smoothly over wet sand with ZERO hard slab ever covering water!
  */
-export const RealisticOcean: React.FC<RealisticOceanProps> = ({ lighting, quality, shoreZ, baseY }) => {
+function sampleBeachElevation(z: number, beachStartZ: number): number {
+  const dist = Math.max(0, beachStartZ - z); // 0 at seawall, increases going North toward ocean
+  if (dist < 22) {
+    // Dry gentle sunlit sunbathing beach (-0.40 at seawall -> -0.56)
+    return -0.40 - (dist / 22) * 0.16;
+  }
+  if (dist < 32) {
+    // Smooth tidal wet-sand swash slope crossing sea level -0.72 right around dist ~27 (Z ~ -73.6)!
+    const t = (dist - 22) / 10;
+    return -0.56 - t * 0.44;
+  }
+  // Submerged sandy seafloor smoothly deepening into the bay
+  const t = Math.min(1, (dist - 32) / 36);
+  return -1.0 - t * 2.2;
+}
+
+/**
+ * Real-world Coastal Beach Slope + Animated GLSL Ocean Shader:
+ * - Zero flat sand slabs intersecting or hiding water waves
+ * - True sloping golden beach → damp swash band → wet dark sand → submerged sandy seabed
+ * - Real-world specular solar glitter road & horizon Fresnel reflections aligned to the ACTUAL sun position!
+ * - Multi-directional non-grid ocean wave normals + organic rolling translucent whitewater surf foam
+ */
+export const RealisticOcean: React.FC<RealisticOceanProps> = ({
+  lighting,
+  quality,
+  beachStartZ,
+  waterY,
+  sunPos,
+}) => {
   const isEvening = lighting.effectiveMode === 'evening';
   const isGolden = lighting.effectiveMode === 'golden';
+
+  // Sculpted 3D sloping beach & seabed geometry with vertex color moisture gradient
+  const beachGeo = useMemo(() => {
+    const width = 420;
+    const depth = 64; // runs from beachStartZ (-46.6) North to -110.6 under the ocean!
+    const geo = new THREE.PlaneGeometry(width, depth, 64, 48);
+    geo.rotateX(-Math.PI / 2);
+
+    const pos = geo.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    const cDry = new THREE.Color('#ebd5a7');
+    const cDamp = new THREE.Color('#caa974');
+    const cWet = new THREE.Color('#8e754f');
+    const cBed = new THREE.Color('#3b7c84');
+    const tmp = new THREE.Color();
+
+    for (let i = 0; i < pos.count; i += 1) {
+      const lx = pos.getX(i);
+      const lz = pos.getZ(i); // -depth/2 (far North) .. +depth/2 (seawall)
+      const worldZ = beachStartZ - depth / 2 + lz;
+      // Subtle organic coastline dune undulation
+      const dune = Math.sin(lx * 0.04) * 0.06 + Math.sin(lx * 0.09 + 1.3) * 0.03;
+      const shoreCurve = Math.sin(lx * 0.035) * 1.4 + Math.cos(lx * 0.075) * 0.6;
+      const elev = sampleBeachElevation(worldZ + shoreCurve, beachStartZ) + (worldZ > beachStartZ - 18 ? dune : 0);
+      pos.setY(i, elev);
+
+      const relToWater = elev - waterY; // >0 dry, ~0 wet waterline, <0 submerged seabed
+      if (relToWater > 0.16) {
+        tmp.copy(cDry);
+      } else if (relToWater > 0.04) {
+        tmp.lerpColors(cDamp, cDry, (relToWater - 0.04) / 0.12);
+      } else if (relToWater > -0.1) {
+        tmp.lerpColors(cWet, cDamp, (relToWater + 0.1) / 0.14);
+      } else {
+        tmp.lerpColors(cBed, cWet, THREE.MathUtils.clamp((relToWater + 0.9) / 0.8, 0, 1));
+      }
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
+    }
+
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }, [beachStartZ, waterY]);
 
   const material = useMemo(() => {
     return new THREE.ShaderMaterial({
       transparent: true,
+      depthWrite: true,
       uniforms: {
         uTime: { value: 0 },
-        uShoreZ: { value: shoreZ },
-        uShallow: { value: new THREE.Color('#2cbec9') },
+        uBeachStartZ: { value: beachStartZ },
+        uWaterY: { value: waterY },
+        uShallow: { value: new THREE.Color('#28b9c6') },
         uMid: { value: new THREE.Color('#0284c7') },
-        uDeep: { value: new THREE.Color('#0b4168') },
-        uSkyHorizon: { value: new THREE.Color('#bae6fd') },
+        uDeep: { value: new THREE.Color('#08385f') },
+        uSkyHorizon: { value: new THREE.Color('#c4e7ff') },
         uSunColor: { value: new THREE.Color('#fffbeb') },
-        uSunDir: { value: new THREE.Vector3(0.32, 0.42, -0.84).normalize() },
-        uFoamAlpha: { value: 0.85 },
+        uSunPos: { value: new THREE.Vector3(...sunPos) },
+        uGlintPower: { value: 2.2 },
+        uFoamAlpha: { value: 0.9 },
       },
       vertexShader: `
         uniform float uTime;
-        uniform float uShoreZ;
+        uniform float uBeachStartZ;
         varying vec3 vWorldPos;
-        varying float vWaveH;
+        varying float vDepth;
+
+        float approxBedY(float worldZ, float lx) {
+          float sc = sin(lx * 0.035) * 1.4 + cos(lx * 0.075) * 0.6;
+          float d = max(0.0, uBeachStartZ - (worldZ + sc));
+          if (d < 22.0) return -0.40 - (d / 22.0) * 0.16;
+          if (d < 32.0) return -0.56 - ((d - 22.0) / 10.0) * 0.44;
+          return -1.0 - min(1.0, (d - 32.0) / 36.0) * 2.2;
+        }
+
         void main() {
           vec4 wp = modelMatrix * vec4(position, 1.0);
-          float dist = max(0.0, uShoreZ - wp.z);
-          float damp = smoothstep(0.0, 12.0, dist);
-          float w1 = sin(wp.x * 0.11 + wp.z * 0.24 + uTime * 1.15) * 0.14;
-          float w2 = sin(wp.x * 0.21 - wp.z * 0.16 + uTime * 0.85) * 0.08;
-          float w3 = sin(wp.z * 0.42 + uTime * 1.5) * 0.06;
-          float h = (w1 + w2 + w3) * damp;
-          wp.y += h;
-          vWaveH = h;
+          float depth = max(0.0, wp.y - approxBedY(wp.z, wp.x));
+          // Smooth swell amplitude damped near the wet sand edge so waves never snap harshly
+          float amp = smoothstep(0.04, 1.25, depth);
+          float w1 = sin(wp.x * 0.08 + wp.z * 0.19 + uTime * 1.15) * 0.16;
+          float w2 = sin(-wp.x * 0.13 + wp.z * 0.25 + uTime * 0.92) * 0.10;
+          float w3 = sin(wp.x * 0.24 - wp.z * 0.11 + uTime * 1.45) * 0.055;
+          wp.y += (w1 + w2 + w3) * amp;
+          vDepth = depth;
           vWorldPos = wp.xyz;
           gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
       fragmentShader: `
         uniform float uTime;
-        uniform float uShoreZ;
+        uniform float uBeachStartZ;
+        uniform float uWaterY;
         uniform vec3 uShallow;
         uniform vec3 uMid;
         uniform vec3 uDeep;
         uniform vec3 uSkyHorizon;
         uniform vec3 uSunColor;
-        uniform vec3 uSunDir;
+        uniform vec3 uSunPos;
+        uniform float uGlintPower;
         uniform float uFoamAlpha;
         varying vec3 vWorldPos;
-        varying float vWaveH;
+        varying float vDepth;
 
+        // 4 rotated non-axis-aligned wave octaves -> silky natural ocean surface, zero grid striping!
         float waveHeight(vec2 p, float t) {
-          float a = sin(p.x * 0.18 + p.y * 0.34 + t * 1.25) * 0.5;
-          float b = sin(p.x * 0.31 - p.y * 0.22 + t * 0.92) * 0.35;
-          float c = sin(p.x * 0.58 + p.y * 0.62 - t * 1.7) * 0.18;
-          float d = sin(p.x * 1.12 - p.y * 0.95 + t * 2.15) * 0.09;
-          return a + b + c + d;
+          float h = 0.0;
+          h += sin(dot(p, vec2(0.14, 0.24)) + t * 1.22) * 0.42;
+          h += sin(dot(p, vec2(-0.22, 0.19)) + t * 0.96) * 0.30;
+          h += sin(dot(p, vec2(0.41, -0.31)) + t * 1.65) * 0.16;
+          h += sin(dot(p, vec2(-0.68, 0.54)) - t * 2.15) * 0.09;
+          h += sin(dot(p, vec2(1.18, 0.92)) + t * 2.75) * 0.045;
+          return h;
         }
 
         void main() {
           vec2 p = vWorldPos.xz;
-          float distFromShore = uShoreZ - p.y;
+          float sc = sin(p.x * 0.035) * 1.4 + cos(p.x * 0.075) * 0.6;
+          float dFromWall = uBeachStartZ - (p.y + sc);
+          // Match exact JS seabed formula for pixel-crisp shoreline depth!
+          float bedY = dFromWall < 22.0
+            ? -0.40 - (dFromWall / 22.0) * 0.16
+            : dFromWall < 32.0
+              ? -0.56 - ((dFromWall - 22.0) / 10.0) * 0.44
+              : -1.0 - min(1.0, (dFromWall - 32.0) / 36.0) * 2.2;
 
-          // Organic shoreline curve
-          float shoreCurve = sin(p.x * 0.055) * 1.8 + sin(p.x * 0.13 + 1.2) * 0.7;
-          float dShore = distFromShore + shoreCurve;
+          // Subtle animated swash run-up pushing translucent sheet water up onto wet sand
+          float swashPush = (sin(p.x * 0.12 + uTime * 1.05) * 0.035 + sin(uTime * 1.35 + p.x * 0.05) * 0.045);
+          float depth = (uWaterY + swashPush) - bedY;
+          if (depth < 0.0) discard;
 
-          // Discard dry sand edge cleanly with feathered transition
-          if (dShore < -1.5) discard;
-
-          // Compute crisp analytical normal from multi-octave ripples
-          float eps = 0.28;
+          // Crisp analytical normal from rotated wave octaves
+          float eps = 0.24;
           float h0 = waveHeight(p, uTime);
           float hx = waveHeight(p + vec2(eps, 0.0), uTime);
           float hz = waveHeight(p + vec2(0.0, eps), uTime);
-          vec3 N = normalize(vec3(-(hx - h0) * 0.95, 1.0, -(hz - h0) * 0.95));
+          vec3 N = normalize(vec3(-(hx - h0) * 0.92, 1.0, -(hz - h0) * 0.92));
 
           vec3 V = normalize(cameraPosition - vWorldPos);
-          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+          // Real-world Schlick Fresnel reflecting sky & sun off grazing wave angles
+          float ndotv = clamp(dot(N, V), 0.0, 1.0);
+          float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 4.0);
 
-          // Natural depth color gradient
-          vec3 waterCol = mix(uShallow, uMid, smoothstep(0.0, 26.0, dShore));
-          waterCol = mix(waterCol, uDeep, smoothstep(22.0, 115.0, dShore));
+          // Natural Beer-Lambert shallow-to-deep ocean absorption tint
+          vec3 waterCol = mix(uShallow, uMid, smoothstep(0.05, 0.95, depth));
+          waterCol = mix(waterCol, uDeep, smoothstep(0.85, 2.8, depth));
 
-          // Blend Fresnel sky reflection
-          vec3 col = mix(waterCol, uSkyHorizon, clamp(fresnel * 0.58 + 0.06, 0.0, 0.72));
+          // Mirror sky horizon naturally via Fresnel
+          vec3 skyRefl = mix(uSkyHorizon, uSunColor * 0.95, 0.18);
+          vec3 col = mix(waterCol, skyRefl, clamp(fresnel * 0.72, 0.0, 0.8));
 
-          // Sparkling specular sun / moon glint path
-          vec3 H = normalize(uSunDir + V);
-          float specBroad = pow(max(dot(N, H), 0.0), 48.0) * 0.55;
-          float specSparkle = pow(max(dot(N, H), 0.0), 220.0) * 1.45;
-          col += uSunColor * (specBroad + specSparkle);
+          // Real-world directional SUN GLITTER ROAD pointing straight toward the visible sun sphere!
+          vec3 L = normalize(uSunPos - vWorldPos);
+          vec3 H = normalize(L + V);
+          float ndoth = max(dot(N, H), 0.0);
+          float sunHalo = pow(ndoth, 28.0) * 0.42 * uGlintPower;
+          float sunGlint = pow(ndoth, 180.0) * 1.45 * uGlintPower;
+          float sunSpark = pow(ndoth, 520.0) * 2.6 * uGlintPower;
+          col += uSunColor * (sunHalo + sunGlint + sunSpark);
 
-          // Soft organic white crest sparkles on choppy swells
-          float chop = smoothstep(0.75, 1.08, h0);
-          col = mix(col, vec3(0.92, 0.97, 1.0), chop * 0.18 * uFoamAlpha);
+          // Subtle natural whitecap shimmer on taller offshore wave crests
+          float crest = smoothstep(0.68, 0.98, h0) * smoothstep(0.45, 1.5, depth);
+          col = mix(col, vec3(0.95, 0.99, 1.0), crest * 0.22 * uFoamAlpha);
 
-          // Rolling layered surf foam lines right near beach shore
-          float surfRun = sin(p.x * 0.14 + uTime * 1.1) * 0.8 + sin(dShore * 1.1 + uTime * 2.1) * 0.55;
-          float foamEdge = (1.0 - smoothstep(-0.2, 2.8, dShore + surfRun * 0.6)) * uFoamAlpha;
-          float waveBand2 = smoothstep(0.72, 0.96, sin(dShore * 0.68 + uTime * 1.85 + sin(p.x * 0.09) * 1.4)) *
-            (1.0 - smoothstep(2.0, 16.0, dShore)) * 0.65 * uFoamAlpha;
-          float foam = clamp(foamEdge + waveBand2, 0.0, 0.92);
-          col = mix(col, vec3(0.94, 0.98, 1.0), foam);
+          // Layered lacy organic shoreline surf & receding whitewater foam bands
+          float noise = sin(p.x * 0.26 + p.y * 0.18 + uTime * 0.8) * 0.5 + 0.5;
+          float shoreLip = (1.0 - smoothstep(0.0, 0.16, depth)) * (0.65 + 0.35 * noise) * uFoamAlpha;
+          float rollerWave = smoothstep(0.76, 0.96, sin(depth * 14.0 + uTime * 2.3 + sin(p.x * 0.11) * 1.5))
+            * smoothstep(0.03, 0.12, depth) * (1.0 - smoothstep(0.28, 0.82, depth))
+            * (0.5 + 0.5 * noise) * 0.78 * uFoamAlpha;
+          float foam = clamp(shoreLip + rollerWave, 0.0, 0.92);
+          col = mix(col, vec3(0.95, 0.98, 1.0), foam);
 
-          float alpha = smoothstep(-1.4, 2.4, dShore);
-          alpha = mix(alpha, 1.0, smoothstep(4.0, 18.0, dShore));
-          gl_FragColor = vec4(col, alpha * 0.96);
+          // Crystal clear shallow feathering directly over the visible wet sand slope
+          float alpha = smoothstep(0.0, 0.22, depth);
+          alpha = mix(alpha, 0.98, smoothstep(0.25, 1.0, depth));
+          gl_FragColor = vec4(col, alpha);
         }
       `,
     });
   }, []);
 
-  // Update palette smoothly per lighting mode
-  material.uniforms.uShoreZ.value = shoreZ;
+  material.uniforms.uBeachStartZ.value = beachStartZ;
+  material.uniforms.uWaterY.value = waterY;
+  material.uniforms.uSunPos.value.set(sunPos[0], sunPos[1], sunPos[2]);
+
   if (isEvening) {
-    material.uniforms.uShallow.value.set('#0f4c64');
+    material.uniforms.uShallow.value.set('#145a73');
     material.uniforms.uMid.value.set('#0b2c4f');
-    material.uniforms.uDeep.value.set('#07192f');
+    material.uniforms.uDeep.value.set('#061529');
     material.uniforms.uSkyHorizon.value.set('#1e3a5f');
-    material.uniforms.uSunColor.value.set('#cbd5e1');
-    material.uniforms.uSunDir.value.set(-0.42, 0.34, -0.84).normalize();
-    material.uniforms.uFoamAlpha.value = 0.42;
+    material.uniforms.uSunColor.value.set('#e2e8f0');
+    material.uniforms.uGlintPower.value = 1.15;
+    material.uniforms.uFoamAlpha.value = 0.48;
   } else if (isGolden) {
-    material.uniforms.uShallow.value.set('#22959c');
+    material.uniforms.uShallow.value.set('#22989e');
     material.uniforms.uMid.value.set('#145d82');
-    material.uniforms.uDeep.value.set('#0e3252');
-    material.uniforms.uSkyHorizon.value.set('#f5c39b');
+    material.uniforms.uDeep.value.set('#0c2f4d');
+    material.uniforms.uSkyHorizon.value.set('#f6bf8c');
     material.uniforms.uSunColor.value.set('#fde68a');
-    material.uniforms.uSunDir.value.set(0.24, 0.16, -0.95).normalize();
-    material.uniforms.uFoamAlpha.value = 0.78;
+    material.uniforms.uGlintPower.value = 2.6;
+    material.uniforms.uFoamAlpha.value = 0.8;
   } else {
-    material.uniforms.uShallow.value.set('#26b9c7');
+    material.uniforms.uShallow.value.set('#27c1ce');
     material.uniforms.uMid.value.set('#0284c7');
-    material.uniforms.uDeep.value.set('#0b426a');
-    material.uniforms.uSkyHorizon.value.set('#c4e7ff');
-    material.uniforms.uSunColor.value.set('#fffbeb');
-    material.uniforms.uSunDir.value.set(0.34, 0.46, -0.82).normalize();
-    material.uniforms.uFoamAlpha.value = 0.88;
+    material.uniforms.uDeep.value.set('#083961');
+    material.uniforms.uSkyHorizon.value.set('#c6e9ff');
+    material.uniforms.uSunColor.value.set('#fffbe6');
+    material.uniforms.uGlintPower.value = 2.2;
+    material.uniforms.uFoamAlpha.value = 0.9;
   }
 
   useFrame((_, delta) => {
@@ -163,22 +271,26 @@ export const RealisticOcean: React.FC<RealisticOceanProps> = ({ lighting, qualit
     material.uniforms.uTime.value += Math.min(delta, 0.05);
   });
 
-  const segs = quality === 'performance' ? 24 : 56;
+  const segs = quality === 'performance' ? 28 : 68;
 
   return (
     <group>
-      {/* Subtle darkened wet tidal sand band hugging the waterline beneath the transparent surf */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, baseY - 0.02, shoreZ - 2.4]}>
-        <planeGeometry args={[420, 12]} />
-        <meshStandardMaterial color="#b39a6e" roughness={0.55} metalness={0.08} />
+      {/* True gently sloping 3D golden sandy beach descending seamlessly beneath sea level */}
+      <mesh
+        geometry={beachGeo}
+        position={[0, 0, beachStartZ - 32]}
+        receiveShadow
+      >
+        <meshStandardMaterial vertexColors roughness={0.94} metalness={0.02} />
       </mesh>
-      {/* Main animated GLSL coastal ocean plane */}
+
+      {/* Main animated GLSL coastal ocean plane covering Z = -60..-262 over the submerged slope */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, baseY + 0.02, shoreZ - 92]}
+        position={[0, waterY, beachStartZ - 114]}
         material={material}
       >
-        <planeGeometry args={[440, 190, segs, segs]} />
+        <planeGeometry args={[460, 204, segs, segs]} />
       </mesh>
     </group>
   );
