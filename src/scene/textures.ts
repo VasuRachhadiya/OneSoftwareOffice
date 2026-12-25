@@ -8,7 +8,7 @@ const configureRepeat = (tex: THREE.CanvasTexture, rx: number, ry: number) => {
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(rx, ry);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 };
 

@@ -413,19 +413,19 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         <boxGeometry args={[64, pY - sY + 0.06, 48]} />
         <meshStandardMaterial map={plazaTex} roughness={0.8} />
       </mesh>
-      {/* Clean architectural front steps & recessed threshold mat (zero overlap with door tracks or columns!) */}
-      <mesh position={[0, -0.17, 21.65]} receiveShadow>
+      {/* Non-overlapping architectural entrance steps strictly outside foundation slab (Z >= 19.42) */}
+      <mesh position={[0, -0.17, 21.67]} receiveShadow>
         <boxGeometry args={[9.4, 0.12, 1.5]} />
-        <meshStandardMaterial color="#d9d4c9" roughness={0.75} />
+        <meshStandardMaterial color="#d9d4c9" roughness={0.76} />
       </mesh>
-      <mesh position={[0, -0.1, 20.0]} receiveShadow>
-        <boxGeometry args={[9.4, 0.16, 1.85]} />
+      <mesh position={[0, -0.125, 20.16]} receiveShadow>
+        <boxGeometry args={[9.4, 0.21, 1.48]} />
         <meshStandardMaterial color="#e5e0d5" roughness={0.72} />
       </mesh>
-      {/* Clean charcoal welcome mat seated cleanly outside door track (Z = 19.65..20.55) */}
-      <mesh position={[0, -0.012, 20.08]}>
-        <boxGeometry args={[4.8, 0.016, 0.92]} />
-        <meshStandardMaterial color="#334155" roughness={0.95} />
+      {/* Crisp charcoal welcome mat floating 4mm cleanly above Upper Step (-0.02 -> -0.016..0.000) */}
+      <mesh position={[0, -0.008, 20.16]}>
+        <boxGeometry args={[4.6, 0.016, 0.88]} />
+        <meshStandardMaterial color="#334155" roughness={0.95} polygonOffset polygonOffsetFactor={-1} />
       </mesh>
 
       {/* Courtyard Reflecting Pool */}

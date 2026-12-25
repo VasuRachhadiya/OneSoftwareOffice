@@ -359,7 +359,17 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
         </mesh>
       </group>
 
-      {/* Interactive framed sliding glass main entrance doors */}
+      {/* Solid brushed-aluminum main door threshold sill bridging lobby floor & exterior landing cleanly */}
+      <mesh position={[0, 0.016, 19.16]} receiveShadow>
+        <boxGeometry args={[5.56, 0.032, 0.56]} />
+        <meshStandardMaterial color="#64748b" metalness={0.55} roughness={0.36} polygonOffset polygonOffsetFactor={-2} />
+      </mesh>
+      <mesh position={[0, 0.034, 19.0]}>
+        <boxGeometry args={[5.42, 0.012, 0.08]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.3} />
+      </mesh>
+
+      {/* Interactive framed sliding glass main entrance doors (clear sharp glass, no double-blur distortion!) */}
       <group
         onClick={(e) => {
           e.stopPropagation();
@@ -367,20 +377,22 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
           setOpenDoorman(true);
         }}
       >
-        <group ref={leftDoorRef} position={[-1.35, 1.55, 19]}>
+        <group ref={leftDoorRef} position={[-1.35, 1.56, 19]}>
           <mesh>
-            <boxGeometry args={[2.56, 3.05, 0.06]} />
-            <meshStandardMaterial color="#e0f2fe" transparent opacity={0.28} roughness={0.08} metalness={0.35} depthWrite={false} />
+            <boxGeometry args={[2.56, 3.04, 0.05]} />
+            <meshStandardMaterial color="#e0f2fe" transparent opacity={0.18} roughness={0.06} metalness={0.3} depthWrite={false} />
           </mesh>
-          <mesh position={[1.24, 0, 0]}><boxGeometry args={[0.08, 3.05, 0.09]} /><meshStandardMaterial color="#334155" metalness={0.5} /></mesh>
+          <mesh position={[0, -1.49, 0]}><boxGeometry args={[2.56, 0.06, 0.07]} /><meshStandardMaterial color="#334155" metalness={0.5} /></mesh>
+          <mesh position={[1.24, 0, 0]}><boxGeometry args={[0.08, 3.04, 0.09]} /><meshStandardMaterial color="#334155" metalness={0.5} /></mesh>
           <mesh position={[1.05, -0.15, 0.055]}><cylinderGeometry args={[0.022, 0.022, 0.78, 8]} /><meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.18} /></mesh>
         </group>
-        <group ref={rightDoorRef} position={[1.35, 1.55, 19]}>
+        <group ref={rightDoorRef} position={[1.35, 1.56, 19]}>
           <mesh>
-            <boxGeometry args={[2.56, 3.05, 0.06]} />
-            <meshStandardMaterial color="#e0f2fe" transparent opacity={0.28} roughness={0.08} metalness={0.35} depthWrite={false} />
+            <boxGeometry args={[2.56, 3.04, 0.05]} />
+            <meshStandardMaterial color="#e0f2fe" transparent opacity={0.18} roughness={0.06} metalness={0.3} depthWrite={false} />
           </mesh>
-          <mesh position={[-1.24, 0, 0]}><boxGeometry args={[0.08, 3.05, 0.09]} /><meshStandardMaterial color="#334155" metalness={0.5} /></mesh>
+          <mesh position={[0, -1.49, 0]}><boxGeometry args={[2.56, 0.06, 0.07]} /><meshStandardMaterial color="#334155" metalness={0.5} /></mesh>
+          <mesh position={[-1.24, 0, 0]}><boxGeometry args={[0.08, 3.04, 0.09]} /><meshStandardMaterial color="#334155" metalness={0.5} /></mesh>
           <mesh position={[-1.05, -0.15, 0.055]}><cylinderGeometry args={[0.022, 0.022, 0.78, 8]} /><meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.18} /></mesh>
         </group>
       </group>
