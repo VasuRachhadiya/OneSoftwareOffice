@@ -1016,3 +1016,107 @@ export function getAmbientMonitorTexture(variant: number): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+/** Warm golden coastal beach sand with soft ripples */
+export function getBeachSandTexture(): THREE.CanvasTexture {
+  const key = 'beach-sand';
+  if (textureCache.has(key)) return textureCache.get(key)!;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ead4a4';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 16) {
+    ctx.fillStyle = y % 32 === 0 ? 'rgba(255, 248, 220, 0.25)' : 'rgba(194, 155, 92, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    for (let x = 0; x <= 512; x += 64) {
+      ctx.quadraticCurveTo(x + 32, y + (y % 32 === 0 ? 5 : -5), x + 64, y);
+    }
+    ctx.lineTo(512, y + 10);
+    ctx.lineTo(0, y + 10);
+    ctx.closePath();
+    ctx.fill();
+  }
+  for (let i = 0; i < 1800; i += 1) {
+    const x = (i * 173) % 512;
+    const y = (i * 257) % 512;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(161,128,74,0.18)';
+    ctx.fillRect(x, y, 2, 2);
+  }
+  const tex = configureRepeat(new THREE.CanvasTexture(canvas), 16, 16);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/** Sparkling turquoise ocean water texture */
+export function getOceanTexture(mode: 'day' | 'golden' | 'evening'): THREE.CanvasTexture {
+  const key = `ocean-${mode}`;
+  if (textureCache.has(key)) return textureCache.get(key)!;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  const base = mode === 'evening' ? '#0b2545' : mode === 'golden' ? '#166088' : '#0284c7';
+  const crest = mode === 'evening' ? '#38bdf8' : mode === 'golden' ? '#fcd34d' : '#bae6fd';
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 120; i += 1) {
+    const x = (i * 97) % 512;
+    const y = (i * 59) % 512;
+    const w = 28 + (i % 5) * 14;
+    ctx.fillStyle = crest;
+    ctx.globalAlpha = mode === 'evening' ? 0.14 : 0.22;
+    ctx.fillRect(x, y, w, 3);
+  }
+  ctx.globalAlpha = 1;
+  const tex = configureRepeat(new THREE.CanvasTexture(canvas), 20, 20);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/** Crisp Gaming Lounge TV console display texture */
+export function getGamingTvTexture(): THREE.CanvasTexture {
+  const key = 'gaming-tv';
+  if (textureCache.has(key)) return textureCache.get(key)!;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 288;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 512, 288);
+  g.addColorStop(0, '#0f172a');
+  g.addColorStop(0.6, '#1e1b4b');
+  g.addColorStop(1, '#0c4a6e');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 288);
+  // Stylized sunset racing horizon
+  ctx.fillStyle = '#f43f5e';
+  ctx.beginPath();
+  ctx.arc(256, 138, 52, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = '#fb923c';
+  ctx.fillRect(204, 138, 104, 12);
+  // Grid perspective road
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(256, 150);
+    ctx.lineTo(i * 102, 288);
+    ctx.stroke();
+  }
+  for (let y = 166; y < 288; y += 22) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+  }
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 22px system-ui, sans-serif';
+  ctx.fillText('TURBO DRIFT 3D', 24, 42);
+  ctx.fillStyle = '#22d3ee';
+  ctx.font = '700 13px monospace';
+  ctx.fillText('P1 READY  •  PRESS START', 24, 66);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  textureCache.set(key, tex);
+  return tex;
+}

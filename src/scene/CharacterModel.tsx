@@ -536,16 +536,16 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
           )}
         </group>
 
-        {/* Clean floating nameplate */}
+        {/* Clean fast floating nameplate (no backdrop-blur/distanceFactor DOM reflow lag!) */}
         {showLabels && (
-          <Html position={[0, 1.98, 0]} center distanceFactor={22} zIndexRange={[10, 0]}>
+          <Html position={[0, 1.98, 0]} center zIndexRange={[10, 0]}>
             <button
               type="button"
               onClick={handleClick}
-              className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-slate-900/88 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-lg ring-1 ring-white/20 backdrop-blur-sm transition hover:scale-105 whitespace-nowrap cursor-pointer"
+              className="pointer-events-auto flex items-center gap-1 rounded-full bg-slate-900/92 px-2 py-0.5 text-[10px] font-semibold text-white shadow-md ring-1 ring-white/20 transition hover:bg-indigo-700 whitespace-nowrap cursor-pointer"
             >
               <span
-                className={`h-2 w-2 rounded-full ${runtime.status === 'working' ? 'animate-pulse' : ''}`}
+                className={`h-1.5 w-1.5 rounded-full ${runtime.status === 'working' ? 'animate-pulse' : ''}`}
                 style={{ backgroundColor: profile.id === 'boss' ? '#fbbf24' : statusMeta.color }}
               />
               <span>{profile.shortRole}</span>
@@ -554,7 +554,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
                   ? `${runtime.progress}%`
                   : profile.id === 'boss'
                     ? 'CEO'
-                    : statusMeta.label}
+                    : ''}
               </span>
             </button>
           </Html>
