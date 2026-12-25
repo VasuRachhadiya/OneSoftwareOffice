@@ -44,7 +44,7 @@ export const OfficeScene: React.FC = () => {
       <Canvas
         shadows={quality !== 'performance'}
         dpr={dpr}
-        camera={{ fov: 44, near: 0.4, far: 420, position: [26, 27, 45] }}
+        camera={{ fov: 44, near: 0.4, far: 620, position: [26, 27, 45] }}
         gl={{
           antialias: quality !== 'performance',
           toneMapping: THREE.ACESFilmicToneMapping,

@@ -124,8 +124,9 @@ export const BREAK_WAYPOINTS: WalkWaypoint[] = [
   { id: 'restroom-2', zone: 'restroom', position: [25.6, 0, -9.4], facingY: Math.PI, seated: false },
   // Quiet Corridor / Patio Terrace strolls (max 1–2 at a time)
   { id: 'hall-1', zone: 'hallway', position: [-13.4, 0, -0.8], facingY: -Math.PI / 2, seated: false },
-  { id: 'patio-1', zone: 'patio', position: [29.2, -0.23, -3.1], facingY: Math.PI / 2, seated: false },
-  { id: 'patio-2', zone: 'patio', position: [29.2, -0.23, 1.1], facingY: Math.PI / 2, seated: false },
+  // Quiet Oceanfront Window Overlook (inside East panoramic glass — zero clipping through exterior wall!)
+  { id: 'patio-1', zone: 'patio', position: [26.5, 0, -2.0], facingY: Math.PI / 2, seated: false },
+  { id: 'patio-2', zone: 'patio', position: [26.5, 0, 2.2], facingY: Math.PI / 2, seated: false },
 ];
 
 export const CONFERENCE_SCREEN_POS: [number, number, number] = [-27.58, 2.5, 3.3];

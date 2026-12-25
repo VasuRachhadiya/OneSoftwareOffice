@@ -6,6 +6,12 @@ import { BREAK_WAYPOINTS } from '../data/rooms';
 import { useOfficeStore } from '../store/useOfficeStore';
 import { RoundedHair, SculptedFace, WireframeGlasses } from './CharacterModel';
 import { claimedBreakSpots } from './LivingOfficeController';
+import {
+  findOfficePath,
+  removeLivePerson,
+  resolveStepWithCollisions,
+  updateLivePerson,
+} from './officeNavigation';
 
 /** Module-level cap so ONLY 3 ambient teammates ever leave their desks at once (zero hallway crowding!) */
 const activeAmbientRoamers = new Set<number>();
@@ -44,6 +50,7 @@ export const AmbientSeatedEmployee: React.FC<{ slot: ExtraDeskSlot; index: numbe
     targetFacingY: slot.homeRotationY,
     targetSeated: true,
     claimedWpId: null as string | null,
+    path: [] as Array<[number, number]>,
     // Heavily staggered timers so teammates rotate smoothly one-by-one rather than all at once!
     nextDecisionAt:
       index === 2 ? 3.0 : index === 9 ? 7.5 : index === 14 ? 14.0 : 18.0 + index * 3.8,
@@ -53,6 +60,7 @@ export const AmbientSeatedEmployee: React.FC<{ slot: ExtraDeskSlot; index: numbe
     return () => {
       activeAmbientRoamers.delete(index);
       claimedBreakSpots.delete(`a:${index}`);
+      removeLivePerson(`a:${index}`);
     };
   }, [index]);
 
@@ -79,10 +87,10 @@ export const AmbientSeatedEmployee: React.FC<{ slot: ExtraDeskSlot; index: numbe
         r.targetZone = 'desk';
         r.targetFacingY = slot.homeRotationY;
         r.targetSeated = true;
+        r.path = findOfficePath(r.x, r.z, r.targetX, r.targetZ);
       }
     } else if (t >= r.nextDecisionAt) {
       if (r.targetZone !== 'desk') {
-        // Finished short break — return calmly to own desk chair & free slot for someone else!
         releaseSpot();
         r.targetX = slot.chairPosition[0];
         r.targetY = slot.chairPosition[1];
@@ -90,6 +98,7 @@ export const AmbientSeatedEmployee: React.FC<{ slot: ExtraDeskSlot; index: numbe
         r.targetZone = 'desk';
         r.targetFacingY = slot.homeRotationY;
         r.targetSeated = true;
+        r.path = findOfficePath(r.x, r.z, r.targetX, r.targetZ);
         r.nextDecisionAt = t + 26 + Math.random() * 20;
       } else if (activeAmbientRoamers.size < MAX_AMBIENT_ROAMERS) {
         const used = new Set(claimedBreakSpots.values());
@@ -105,6 +114,7 @@ export const AmbientSeatedEmployee: React.FC<{ slot: ExtraDeskSlot; index: numbe
           r.targetZone = wp.zone;
           r.targetFacingY = wp.facingY;
           r.targetSeated = wp.seated;
+          r.path = findOfficePath(r.x, r.z, r.targetX, r.targetZ);
           r.nextDecisionAt = t + 18 + Math.random() * 14;
         } else {
           r.nextDecisionAt = t + 8 + Math.random() * 6;
@@ -114,20 +124,32 @@ export const AmbientSeatedEmployee: React.FC<{ slot: ExtraDeskSlot; index: numbe
       }
     }
 
-    const dx = r.targetX - r.x;
-    const dz = r.targetZ - r.z;
-    const dist = Math.hypot(dx, dz);
-    const isWalking = dist > 0.06;
+    const totalDist = Math.hypot(r.targetX - r.x, r.targetZ - r.z);
+    const isWalking = r.path.length > 0 && totalDist > 0.06;
 
     if (isWalking) {
-      const step = Math.min(dist, 2.25 * dt);
-      r.x += (dx / dist) * step;
-      r.z += (dz / dist) * step;
-      r.rotY = THREE.MathUtils.lerp(r.rotY, Math.atan2(dx, dz), Math.min(1, dt * 7));
-      // Keep feet level on floor while walking to/from raised stools or patio!
-      const walkY = r.targetZone === 'patio' && dist < 1.8 ? r.targetY : 0;
-      r.y = THREE.MathUtils.lerp(r.y, walkY, Math.min(1, dt * 6));
+      const wp = r.path[0];
+      const wdx = wp[0] - r.x;
+      const wdz = wp[1] - r.z;
+      const wDist = Math.hypot(wdx, wdz);
+      if (wDist < 0.24 && r.path.length > 1) {
+        r.path.shift();
+      } else {
+        const step = Math.min(wDist, 2.2 * dt);
+        const rawX = r.x + (wdx / Math.max(0.001, wDist)) * step;
+        const rawZ = r.z + (wdz / Math.max(0.001, wDist)) * step;
+        const isLastLeg = r.path.length === 1 && wDist < 0.85;
+        const [safeX, safeZ] = resolveStepWithCollisions(`a:${index}`, r.x, r.z, rawX, rawZ, isLastLeg);
+        r.x = safeX;
+        r.z = safeZ;
+        if (wDist > 0.05) {
+          r.rotY = THREE.MathUtils.lerp(r.rotY, Math.atan2(wdx, wdz), Math.min(1, dt * 7));
+        }
+        if (totalDist < 0.09) r.path = [];
+      }
+      r.y = THREE.MathUtils.lerp(r.y, 0, Math.min(1, dt * 7));
     } else {
+      r.path = [];
       r.rotY = THREE.MathUtils.lerp(r.rotY, r.targetFacingY, Math.min(1, dt * 7));
       r.y = THREE.MathUtils.lerp(r.y, r.targetY, Math.min(1, dt * 8));
     }
@@ -138,6 +160,7 @@ export const AmbientSeatedEmployee: React.FC<{ slot: ExtraDeskSlot; index: numbe
     }
 
     const isSeated = !isWalking && r.targetSeated;
+    updateLivePerson(`a:${index}`, r.x, r.z, isSeated);
     if (bodyRef.current) {
       const targetBaseY = isSeated ? -0.14 : 0;
       const walkBob = isWalking ? Math.abs(Math.sin(bobT * 8.2)) * 0.03 : Math.sin(bobT * 1.4) * 0.006;

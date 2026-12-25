@@ -309,13 +309,13 @@ export const RealisticOcean: React.FC<RealisticOceanProps> = ({
         <meshStandardMaterial vertexColors roughness={0.94} metalness={0.02} />
       </mesh>
 
-      {/* Main animated GLSL coastal ocean plane covering Z = -60..-262 over the submerged slope */}
+      {/* Main animated GLSL coastal ocean plane covering Z = -58..-318 over the submerged slope & grand ship loop */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, waterY, beachStartZ - 114]}
+        position={[0, waterY, beachStartZ - 134]}
         material={material}
       >
-        <planeGeometry args={[460, 204, segs, segs]} />
+        <planeGeometry args={[580, 260, segs, segs]} />
       </mesh>
     </group>
   );

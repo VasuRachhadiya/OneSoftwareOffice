@@ -14,10 +14,10 @@ import {
 import {
   RealisticBicycle,
   RealisticCar,
-  RealisticCruiseShip,
   RealisticMotorcycle,
   RealisticYacht,
 } from './CoastalVehicles';
+import { WorldOceanCruiseShip } from './WorldOceanCruiseShip';
 import { RealisticOcean } from './RealisticOcean';
 import { RealisticBuilding, type BuildingStyle } from './RealisticBuildings';
 import { getSignalState, IntersectionTrafficSignals } from './TrafficSignals';
@@ -336,7 +336,6 @@ const LiveMovingTraffic: React.FC<{ roadY: number; evening: boolean; quality: Gr
 export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, quality }) => {
   const cloudsRef = useRef<THREE.Group>(null);
   const boatsRef = useRef<THREE.Group>(null);
-  const motorboatRef = useRef<THREE.Group>(null);
   const shadowSize = quality === 'ultra' ? 2048 : quality === 'balanced' ? 1024 : 512;
   const isEvening = lighting.effectiveMode === 'evening';
   const isGolden = lighting.effectiveMode === 'golden';
@@ -404,21 +403,6 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         boat.position.y = -0.74 + Math.sin(t * 0.95 + idx) * 0.09;
       });
     }
-    if (motorboatRef.current) {
-      // Grand wide scenic round-trip ocean loop (rx=112m, rz=46m, ~71s per lap — NEVER disappears or teleports!)
-      const angle = t * 0.088;
-      const rx = 112;
-      const rz = 46;
-      const cx = Math.cos(angle) * rx;
-      const cz = -148 + Math.sin(angle) * rz;
-      const vx = -Math.sin(angle) * rx;
-      const vz = Math.cos(angle) * rz;
-      motorboatRef.current.position.set(cx, -0.72 + Math.sin(t * 1.35) * 0.09, cz);
-      motorboatRef.current.rotation.y = Math.atan2(-vz, vx);
-      // Gentle realistic ocean roll + subtle banking on turns
-      motorboatRef.current.rotation.x = Math.sin(angle) * 0.028 + Math.cos(t * 1.05) * 0.015;
-      motorboatRef.current.rotation.z = Math.sin(t * 0.9) * 0.012;
-    }
   });
 
   const gY = OFFICE_BOUNDS.grassY; // -0.38 solid continental land
@@ -450,17 +434,11 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
 
   return (
     <group>
-      <fog attach="fog" args={[lighting.fogColor, lighting.fogNear + 44, lighting.fogFar + 160]} />
+      <fog attach="fog" args={[lighting.fogColor, lighting.fogNear + 64, lighting.fogFar + 230]} />
 
-      {/* Coastal Sky Dome */}
+      {/* Clean Coastal Sky Dome (visible sun orb removed per user preference; natural lighting & water reflection remain!) */}
       <mesh material={skyMaterial}>
-        <sphereGeometry args={[280, 28, 16]} />
-      </mesh>
-
-      {/* Sun / Moon over the open North ocean horizon (exact same vector passed to ocean reflection!) */}
-      <mesh position={sunPos}>
-        <sphereGeometry args={[isEvening ? 4.8 : isGolden ? 9.0 : 6.8, 16, 16]} />
-        <meshBasicMaterial color={isEvening ? '#e2e8f0' : isGolden ? '#fde68a' : '#fffbe6'} />
+        <sphereGeometry args={[340, 28, 16]} />
       </mesh>
 
       {/* Lighting */}
@@ -531,16 +509,14 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         <BeachUmbrella key={i} pos={[bx, bz]} color={col} tilt={tilt} y={-0.5} />
       ))}
 
-      {/* Realistic Sailing Yachts moored cleanly outside the grand cruise ship loop */}
+      {/* Realistic Sailing Yachts moored cleanly outside the grand 264m×104m cruise ship loop */}
       <group ref={boatsRef}>
-        <RealisticYacht position={[-142, -0.74, -138]} rotY={0.35} stripeColor="#0284c7" scale={1.15} />
-        <RealisticYacht position={[0, -0.74, -214]} rotY={-0.28} stripeColor="#0f766e" scale={1.25} />
-        <RealisticYacht position={[142, -0.74, -142]} rotY={2.72} stripeColor="#1e3a8a" scale={1.1} />
+        <RealisticYacht position={[-168, -0.74, -148]} rotY={0.35} stripeColor="#0284c7" scale={1.15} />
+        <RealisticYacht position={[0, -0.74, -234]} rotY={-0.28} stripeColor="#0f766e" scale={1.25} />
+        <RealisticYacht position={[168, -0.74, -152]} rotY={2.72} stripeColor="#1e3a8a" scale={1.1} />
       </group>
-      {/* Luxury Coastal Cruise Ship gliding smoothly in a grand 224m×92m continuous round-trip loop */}
-      <group ref={motorboatRef} position={[112, -0.72, -148]}>
-        <RealisticCruiseShip evening={isEvening} />
-      </group>
+      {/* Grand Slow Coastal Cruise Ship + World-Space Curved GLSL Wake Ribbon */}
+      <WorldOceanCruiseShip evening={isEvening} waterY={OCEAN_WATER_Y} quality={quality} />
 
       {/* ---- 4-LANE SOUTH MAIN COASTAL AVENUE (Z = 39.0, 16.8m wide: 30.6..47.4, zero parked cars!) ---- */}
       <mesh position={[0, gY + 0.03, SOUTH_AVE_Z]} receiveShadow>

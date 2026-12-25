@@ -1,10 +1,16 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { BREAK_WAYPOINTS } from '../data/rooms';
 import { useOfficeStore } from '../store/useOfficeStore';
 import type { EmployeeStaticProfile, EmployeeStatus, HairStyle } from '../types/office';
+import {
+  findOfficePath,
+  removeLivePerson,
+  resolveStepWithCollisions,
+  updateLivePerson,
+} from './officeNavigation';
 
 const STATUS_META: Record<EmployeeStatus, { label: string; color: string }> = {
   idle: { label: 'Active', color: '#10b981' },
@@ -271,31 +277,65 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
 
   const posRef = useRef(new THREE.Vector3(...profile.homePosition));
   const rotRef = useRef(profile.homeRotationY);
+  const pathRef = useRef<Array<[number, number]>>([]);
+  const lastGoalKeyRef = useRef<string>(profile.homePosition.join(','));
   const ap = profile.appearance;
+
+  useEffect(() => {
+    return () => removeLivePerson(`b:${profile.id}`);
+  }, [profile.id]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime + profile.homePosition[0] * 0.37;
     const targetPos = runtime.targetPosition;
-    const dx = targetPos[0] - posRef.current.x;
-    const dz = targetPos[2] - posRef.current.z;
-    const dist = Math.hypot(dx, dz);
-    const isWalking = dist > 0.08;
+    const goalKey = `${targetPos[0].toFixed(2)},${targetPos[2].toFixed(2)}`;
+
+    // Recompute obstacle-free A* path ONCE whenever the destination changes!
+    if (goalKey !== lastGoalKeyRef.current) {
+      lastGoalKeyRef.current = goalKey;
+      pathRef.current = findOfficePath(posRef.current.x, posRef.current.z, targetPos[0], targetPos[2]);
+    }
+
+    const totalDist = Math.hypot(targetPos[0] - posRef.current.x, targetPos[2] - posRef.current.z);
+    const isWalking = pathRef.current.length > 0 && totalDist > 0.07;
 
     const matchedWp = BREAK_WAYPOINTS.find(
       (wp) => Math.hypot(wp.position[0] - targetPos[0], wp.position[2] - targetPos[2]) < 0.08
     );
 
     if (isWalking) {
-      const speed = 2.6;
-      const step = Math.min(dist, speed * dt);
-      posRef.current.x += (dx / dist) * step;
-      posRef.current.z += (dz / dist) * step;
-      const desiredRot = Math.atan2(dx, dz);
-      rotRef.current = THREE.MathUtils.lerp(rotRef.current, desiredRot, Math.min(1, dt * 8));
-      const walkY = runtime.targetZone === 'patio' && dist < 1.8 ? targetPos[1] : 0;
-      posRef.current.y = THREE.MathUtils.lerp(posRef.current.y, walkY, Math.min(1, dt * 7));
+      const wp = pathRef.current[0];
+      const wdx = wp[0] - posRef.current.x;
+      const wdz = wp[1] - posRef.current.z;
+      const wDist = Math.hypot(wdx, wdz);
+      if (wDist < 0.24 && pathRef.current.length > 1) {
+        pathRef.current.shift();
+      } else {
+        const speed = 2.45;
+        const step = Math.min(wDist, speed * dt);
+        const rawX = posRef.current.x + (wdx / Math.max(0.001, wDist)) * step;
+        const rawZ = posRef.current.z + (wdz / Math.max(0.001, wDist)) * step;
+        const isLastLeg = pathRef.current.length === 1 && wDist < 0.85;
+        const [safeX, safeZ] = resolveStepWithCollisions(
+          `b:${profile.id}`,
+          posRef.current.x,
+          posRef.current.z,
+          rawX,
+          rawZ,
+          isLastLeg
+        );
+        posRef.current.x = safeX;
+        posRef.current.z = safeZ;
+        if (wDist > 0.05) {
+          const desiredRot = Math.atan2(wdx, wdz);
+          rotRef.current = THREE.MathUtils.lerp(rotRef.current, desiredRot, Math.min(1, dt * 8));
+        }
+        if (totalDist < 0.1) pathRef.current = [];
+      }
+      posRef.current.y = THREE.MathUtils.lerp(posRef.current.y, 0, Math.min(1, dt * 7));
     } else {
+      pathRef.current = [];
       const isHomeStation =
         runtime.targetZone === 'desk' ||
         runtime.targetZone === 'hr' ||
@@ -330,6 +370,9 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
           runtime.targetZone === 'boss' ||
           runtime.targetZone === 'reception')) ||
         Boolean(matchedWp?.seated));
+
+    // Publish live position so NO other employee collides with or walks through this character!
+    updateLivePerson(`b:${profile.id}`, posRef.current.x, posRef.current.z, isSeated);
 
     if (bodyRef.current) {
       const baseY = isSeated ? -0.14 : 0;
