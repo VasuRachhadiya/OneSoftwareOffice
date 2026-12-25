@@ -279,11 +279,14 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
   const rotRef = useRef(profile.homeRotationY);
   const pathRef = useRef<Array<[number, number]>>([]);
   const lastGoalKeyRef = useRef<string>(profile.homePosition.join(','));
+  const stuckRef = useRef({ lastX: profile.homePosition[0], lastZ: profile.homePosition[2], timer: 0 });
   const ap = profile.appearance;
 
   useEffect(() => {
+    // Publish stationary/seated position immediately on frame 0 so everyone avoids us from the start!
+    updateLivePerson(`b:${profile.id}`, profile.homePosition[0], profile.homePosition[2], profile.seatedAtHome, 0, 0);
     return () => removeLivePerson(`b:${profile.id}`);
-  }, [profile.id]);
+  }, [profile.id, profile.homePosition, profile.seatedAtHome]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -291,10 +294,10 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
     const targetPos = runtime.targetPosition;
     const goalKey = `${targetPos[0].toFixed(2)},${targetPos[2].toFixed(2)}`;
 
-    // Recompute obstacle-free A* path ONCE whenever the destination changes!
     if (goalKey !== lastGoalKeyRef.current) {
       lastGoalKeyRef.current = goalKey;
       pathRef.current = findOfficePath(posRef.current.x, posRef.current.z, targetPos[0], targetPos[2]);
+      stuckRef.current = { lastX: posRef.current.x, lastZ: posRef.current.z, timer: 0 };
     }
 
     const totalDist = Math.hypot(targetPos[0] - posRef.current.x, targetPos[2] - posRef.current.z);
@@ -304,6 +307,9 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
       (wp) => Math.hypot(wp.position[0] - targetPos[0], wp.position[2] - targetPos[2]) < 0.08
     );
 
+    let vx = 0;
+    let vz = 0;
+
     if (isWalking) {
       const wp = pathRef.current[0];
       const wdx = wp[0] - posRef.current.x;
@@ -312,26 +318,42 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
       if (wDist < 0.24 && pathRef.current.length > 1) {
         pathRef.current.shift();
       } else {
-        const speed = 2.45;
+        const speed = 2.35;
         const step = Math.min(wDist, speed * dt);
         const rawX = posRef.current.x + (wdx / Math.max(0.001, wDist)) * step;
         const rawZ = posRef.current.z + (wdz / Math.max(0.001, wDist)) * step;
-        const isLastLeg = pathRef.current.length === 1 && wDist < 0.85;
+        // Only slide straight in on the VERY last short leg (after standing straight behind chair/stool/sofa!)
+        const slidingIntoChair = pathRef.current.length === 1 && wDist < 0.72;
+        const prevX = posRef.current.x;
+        const prevZ = posRef.current.z;
         const [safeX, safeZ] = resolveStepWithCollisions(
           `b:${profile.id}`,
-          posRef.current.x,
-          posRef.current.z,
+          prevX,
+          prevZ,
           rawX,
           rawZ,
-          isLastLeg
+          slidingIntoChair
         );
+        vx = (safeX - prevX) / Math.max(0.001, dt);
+        vz = (safeZ - prevZ) / Math.max(0.001, dt);
         posRef.current.x = safeX;
         posRef.current.z = safeZ;
+
+        // Recompute A* smoothly if momentarily blocked/stuck by coworkers or furniture
+        stuckRef.current.timer += dt;
+        if (stuckRef.current.timer > 0.9) {
+          const moved = Math.hypot(safeX - stuckRef.current.lastX, safeZ - stuckRef.current.lastZ);
+          if (moved < 0.08 && !slidingIntoChair) {
+            pathRef.current = findOfficePath(safeX, safeZ, targetPos[0], targetPos[2]);
+          }
+          stuckRef.current = { lastX: safeX, lastZ: safeZ, timer: 0 };
+        }
+
         if (wDist > 0.05) {
           const desiredRot = Math.atan2(wdx, wdz);
           rotRef.current = THREE.MathUtils.lerp(rotRef.current, desiredRot, Math.min(1, dt * 8));
         }
-        if (totalDist < 0.1) pathRef.current = [];
+        if (totalDist < 0.08) pathRef.current = [];
       }
       posRef.current.y = THREE.MathUtils.lerp(posRef.current.y, 0, Math.min(1, dt * 7));
     } else {
@@ -371,8 +393,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
           runtime.targetZone === 'reception')) ||
         Boolean(matchedWp?.seated));
 
-    // Publish live position so NO other employee collides with or walks through this character!
-    updateLivePerson(`b:${profile.id}`, posRef.current.x, posRef.current.z, isSeated);
+    updateLivePerson(`b:${profile.id}`, posRef.current.x, posRef.current.z, isSeated, vx, vz);
 
     if (bodyRef.current) {
       const baseY = isSeated ? -0.14 : 0;

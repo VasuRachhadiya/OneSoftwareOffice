@@ -51,18 +51,23 @@ export const AmbientSeatedEmployee: React.FC<{ slot: ExtraDeskSlot; index: numbe
     targetSeated: true,
     claimedWpId: null as string | null,
     path: [] as Array<[number, number]>,
+    lastCheckX: slot.chairPosition[0],
+    lastCheckZ: slot.chairPosition[2],
+    stuckTimer: 0,
     // Heavily staggered timers so teammates rotate smoothly one-by-one rather than all at once!
     nextDecisionAt:
       index === 2 ? 3.0 : index === 9 ? 7.5 : index === 14 ? 14.0 : 18.0 + index * 3.8,
   });
 
   useEffect(() => {
+    // Publish stationary chair position immediately so roaming coworkers route cleanly around us from frame 0!
+    updateLivePerson(`a:${index}`, slot.chairPosition[0], slot.chairPosition[2], true, 0, 0);
     return () => {
       activeAmbientRoamers.delete(index);
       claimedBreakSpots.delete(`a:${index}`);
       removeLivePerson(`a:${index}`);
     };
-  }, [index]);
+  }, [index, slot.chairPosition]);
 
   const releaseSpot = () => {
     const r = roamRef.current;
@@ -126,6 +131,8 @@ export const AmbientSeatedEmployee: React.FC<{ slot: ExtraDeskSlot; index: numbe
 
     const totalDist = Math.hypot(r.targetX - r.x, r.targetZ - r.z);
     const isWalking = r.path.length > 0 && totalDist > 0.06;
+    let vx = 0;
+    let vz = 0;
 
     if (isWalking) {
       const wp = r.path[0];
@@ -135,17 +142,33 @@ export const AmbientSeatedEmployee: React.FC<{ slot: ExtraDeskSlot; index: numbe
       if (wDist < 0.24 && r.path.length > 1) {
         r.path.shift();
       } else {
-        const step = Math.min(wDist, 2.2 * dt);
+        const step = Math.min(wDist, 2.15 * dt);
         const rawX = r.x + (wdx / Math.max(0.001, wDist)) * step;
         const rawZ = r.z + (wdz / Math.max(0.001, wDist)) * step;
-        const isLastLeg = r.path.length === 1 && wDist < 0.85;
-        const [safeX, safeZ] = resolveStepWithCollisions(`a:${index}`, r.x, r.z, rawX, rawZ, isLastLeg);
+        const slidingIntoChair = r.path.length === 1 && wDist < 0.72;
+        const prevX = r.x;
+        const prevZ = r.z;
+        const [safeX, safeZ] = resolveStepWithCollisions(`a:${index}`, prevX, prevZ, rawX, rawZ, slidingIntoChair);
+        vx = (safeX - prevX) / Math.max(0.001, dt);
+        vz = (safeZ - prevZ) / Math.max(0.001, dt);
         r.x = safeX;
         r.z = safeZ;
+
+        r.stuckTimer += dt;
+        if (r.stuckTimer > 0.9) {
+          const moved = Math.hypot(safeX - r.lastCheckX, safeZ - r.lastCheckZ);
+          if (moved < 0.08 && !slidingIntoChair) {
+            r.path = findOfficePath(safeX, safeZ, r.targetX, r.targetZ);
+          }
+          r.lastCheckX = safeX;
+          r.lastCheckZ = safeZ;
+          r.stuckTimer = 0;
+        }
+
         if (wDist > 0.05) {
           r.rotY = THREE.MathUtils.lerp(r.rotY, Math.atan2(wdx, wdz), Math.min(1, dt * 7));
         }
-        if (totalDist < 0.09) r.path = [];
+        if (totalDist < 0.08) r.path = [];
       }
       r.y = THREE.MathUtils.lerp(r.y, 0, Math.min(1, dt * 7));
     } else {
@@ -160,7 +183,7 @@ export const AmbientSeatedEmployee: React.FC<{ slot: ExtraDeskSlot; index: numbe
     }
 
     const isSeated = !isWalking && r.targetSeated;
-    updateLivePerson(`a:${index}`, r.x, r.z, isSeated);
+    updateLivePerson(`a:${index}`, r.x, r.z, isSeated, vx, vz);
     if (bodyRef.current) {
       const targetBaseY = isSeated ? -0.14 : 0;
       const walkBob = isWalking ? Math.abs(Math.sin(bobT * 8.2)) * 0.03 : Math.sin(bobT * 1.4) * 0.006;
