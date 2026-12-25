@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
 type CarVariant = 'sedan' | 'suv' | 'hatchback';
@@ -460,47 +461,6 @@ export const RealisticYacht: React.FC<{
   );
 };
 
-let cachedWakeTex: THREE.CanvasTexture | null = null;
-function getWakeTexture(): THREE.CanvasTexture {
-  if (cachedWakeTex) return cachedWakeTex;
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 128;
-  const ctx = c.getContext('2d')!;
-  ctx.clearRect(0, 0, 256, 128);
-  // Soft feathered twin Kelvin wake arms expanding cleanly aft from stern (right x=256 -> left x=0)
-  for (let pass = 0; pass < 2; pass += 1) {
-    const sign = pass === 0 ? -1 : 1;
-    const grad = ctx.createLinearGradient(256, 64, 0, 64 + sign * 58);
-    grad.addColorStop(0, 'rgba(240, 249, 255, 0.72)');
-    grad.addColorStop(0.38, 'rgba(224, 242, 254, 0.42)');
-    grad.addColorStop(1, 'rgba(224, 242, 254, 0.0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(256, 64);
-    ctx.lineTo(12, 64 + sign * 56);
-    ctx.lineTo(12, 64 + sign * 30);
-    ctx.closePath();
-    ctx.fill();
-  }
-  // Subtle churning propwash center trail
-  const center = ctx.createLinearGradient(256, 64, 30, 64);
-  center.addColorStop(0, 'rgba(255, 255, 255, 0.65)');
-  center.addColorStop(0.45, 'rgba(224, 242, 254, 0.25)');
-  center.addColorStop(1, 'rgba(224, 242, 254, 0.0)');
-  ctx.fillStyle = center;
-  ctx.beginPath();
-  ctx.moveTo(256, 56);
-  ctx.lineTo(256, 72);
-  ctx.lineTo(24, 78);
-  ctx.lineTo(24, 50);
-  ctx.closePath();
-  ctx.fill();
-  cachedWakeTex = new THREE.CanvasTexture(c);
-  cachedWakeTex.colorSpace = THREE.SRGBColorSpace;
-  return cachedWakeTex;
-}
-
 /** Sculpted raked-bow multi-deck coastal cruise yacht / ship hull (+X bow, -X stern) */
 function createShipHullGeometry(): THREE.ExtrudeGeometry {
   const s = new THREE.Shape();
@@ -525,20 +485,146 @@ function createShipHullGeometry(): THREE.ExtrudeGeometry {
 let cachedShipHullGeo: THREE.ExtrudeGeometry | null = null;
 
 /**
+ * Animated GLSL Ship Wake & Bow Spray Water Shader:
+ * - Churning turbulent whitewater bow mustache splitting outward from the raked bow
+ * - Multi-arm scrolling Kelvin V-wake wave ridges rushing aft away from the ship
+ * - Aerated turquoise/white twin-propeller stern rooster-tail wash dissolving organically into the sea!
+ */
+const AnimatedShipWake: React.FC = () => {
+  const puffsRef = useRef<THREE.Group>(null);
+  const sprayRef = useRef<THREE.Group>(null);
+
+  const wakeMaterial = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uTime: { value: 0 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+
+        void main() {
+          // vUv.x = 1.0 at BOW (+10), vUv.x = 0.0 far AFT (-28)
+          // vUv.y = 0.5 center line, 0.0/1.0 outer port/starboard edges
+          float fromBow = clamp(1.0 - vUv.x, 0.0, 1.0);
+          float lat = abs(vUv.y - 0.5) * 2.0; // 0 centerline .. 1 outer
+
+          // Kelvin V-wake outer ridge expanding smoothly behind bow
+          float armPos = 0.04 + fromBow * 0.72;
+          float ripple1 = sin(fromBow * 44.0 - uTime * 9.5 + lat * 6.0) * 0.5 + 0.5;
+          float ripple2 = sin(fromBow * 28.0 - uTime * 6.8 - lat * 9.0) * 0.5 + 0.5;
+          float turb = mix(ripple1, ripple2, 0.45);
+
+          float kelvinArm = exp(-pow((lat - armPos) * 10.5, 2.0)) * (0.62 + 0.38 * turb);
+          float kelvinOuter = exp(-pow((lat - (armPos + 0.14)) * 12.0, 2.0)) * 0.34 * ripple2;
+
+          // Bow splash mustache right at raked bow entry (fromBow ~0.0..0.16)
+          float bowSplash = exp(-pow(fromBow * 9.5, 2.0)) * exp(-pow((lat - 0.12) * 8.0, 2.0)) * (0.75 + 0.25 * ripple1);
+
+          // Twin-propeller turbulent stern rooster-tail boil (aft of hull stern ~fromBow > 0.42)
+          float aftMask = smoothstep(0.36, 0.48, fromBow);
+          float propWidth = 0.09 + (fromBow - 0.36) * 0.36;
+          float propBoil = exp(-pow(lat / max(0.06, propWidth), 2.2)) * aftMask * (0.58 + 0.42 * turb);
+          // Aerated turquoise water churn under the white foam
+          float turquoiseGlow = exp(-pow(lat / max(0.08, propWidth * 1.4), 2.0)) * aftMask * 0.5;
+
+          float fadeTail = smoothstep(0.0, 0.18, vUv.x) * (1.0 - smoothstep(0.95, 1.0, vUv.x));
+          float fadeSide = 1.0 - smoothstep(0.84, 1.0, lat);
+
+          float foamAlpha = clamp((kelvinArm + kelvinOuter + bowSplash + propBoil) * fadeTail * fadeSide, 0.0, 0.92);
+          float totalAlpha = clamp(foamAlpha + turquoiseGlow * fadeTail * fadeSide * 0.45, 0.0, 0.94);
+          if (totalAlpha < 0.01) discard;
+
+          vec3 col = mix(vec3(0.32, 0.85, 0.92), vec3(0.97, 0.99, 1.0), smoothstep(0.18, 0.72, foamAlpha));
+          gl_FragColor = vec4(col, totalAlpha);
+        }
+      `,
+    });
+  }, []);
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    wakeMaterial.uniforms.uTime.value = t;
+    // Animate drifting expanding stern whitewater foam puffs
+    if (puffsRef.current) {
+      puffsRef.current.children.forEach((child, idx) => {
+        const phase = (t * 0.55 + idx * (1 / 12)) % 1; // 0 at stern -> 1 far aft
+        const x = -8.6 - phase * 18.5;
+        const spread = (idx % 2 === 0 ? 1 : -1) * (0.45 + phase * 3.1);
+        const s = 0.75 + phase * 2.4;
+        child.position.set(x, 0.09, spread);
+        child.scale.set(s * 1.2, 0.16, s);
+        const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
+        mat.opacity = (1 - phase) * 0.55;
+      });
+    }
+    // Animate delicate dynamic bow spray plumes kicking up port & starboard
+    if (sprayRef.current) {
+      sprayRef.current.children.forEach((plume, idx) => {
+        const pulse = 0.82 + Math.sin(t * 7.2 + idx * 1.9) * 0.24;
+        plume.scale.set(1.0 + Math.sin(t * 5.8 + idx) * 0.15, pulse, pulse);
+      });
+    }
+  });
+
+  return (
+    <group>
+      {/* Dynamic GLSL Kelvin V-wake + propwash + bow mustache plane */}
+      <mesh position={[-9.2, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} material={wakeMaterial}>
+        <planeGeometry args={[38, 17.5]} />
+      </mesh>
+      {/* Animated port & starboard bow spray mist plumes */}
+      <group ref={sprayRef}>
+        {[-1.55, 1.55].map((sz, i) => (
+          <mesh key={i} position={[7.4, 0.42, sz]} rotation={[sz > 0 ? 0.42 : -0.42, 0, 0.3]}>
+            <sphereGeometry args={[0.62, 8, 6]} />
+            <meshBasicMaterial color="#f0f9ff" transparent opacity={0.52} depthWrite={false} />
+          </mesh>
+        ))}
+        {[-2.2, 2.2].map((sz, i) => (
+          <mesh key={`s2-${i}`} position={[5.6, 0.32, sz]} rotation={[sz > 0 ? 0.5 : -0.5, 0, 0.25]}>
+            <sphereGeometry args={[0.52, 8, 6]} />
+            <meshBasicMaterial color="#e0f2fe" transparent opacity={0.38} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
+      {/* 12 expanding drifting stern foam puff rings */}
+      <group ref={puffsRef}>
+        {Array.from({ length: 12 }).map((_, i) => (
+          <mesh key={i} position={[-9 - i * 1.4, 0.09, 0]}>
+            <sphereGeometry args={[0.65, 8, 6]} />
+            <meshBasicMaterial color="#f8fafc" transparent opacity={0.4} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+};
+
+/**
  * High-craft Luxury Coastal Ship / Superyacht (bow facing +X):
  * - Raked navy hull + red anti-fouling boot stripe + white sheer + swim deck stern
  * - Panoramic hull portholes, 2 superstructure decks with wrap-around dark glass
  * - Teak wood aft deck, sundeck loungers, stainless guardrails, radar arch & nav lights
- * - Soft feathered Kelvin wake foam trail behind the stern!
+ * - Dynamic GLSL Kelvin V-wake, bow spray plumes & animated trailing foam puffs!
  */
 export const RealisticCruiseShip: React.FC<{
   position?: [number, number, number];
   rotY?: number;
   evening?: boolean;
 }> = ({ position = [0, 0, 0], rotY = 0, evening = false }) => {
-  const { hullGeo, wakeTex } = useMemo(() => {
+  const hullGeo = useMemo(() => {
     if (!cachedShipHullGeo) cachedShipHullGeo = createShipHullGeometry();
-    return { hullGeo: cachedShipHullGeo, wakeTex: getWakeTexture() };
+    return cachedShipHullGeo;
   }, []);
 
   const cabinGlow = evening ? 1.5 : 0.12;
@@ -702,11 +788,8 @@ export const RealisticCruiseShip: React.FC<{
         </mesh>
       ))}
 
-      {/* Soft Alpha-Feathered Kelvin V-Wake Foam Trail gliding smoothly aft of the stern */}
-      <mesh position={[-17.2, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[18.8, 9.6]} />
-        <meshBasicMaterial map={wakeTex} transparent depthWrite={false} opacity={0.85} />
-      </mesh>
+      {/* Dynamic GLSL Kelvin V-wake, animated bow spray plumes & drifting stern foam puffs */}
+      <AnimatedShipWake />
     </group>
   );
 };

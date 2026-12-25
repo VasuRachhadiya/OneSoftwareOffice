@@ -405,19 +405,19 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
       });
     }
     if (motorboatRef.current) {
-      // Smooth continuous scenic round-trip oval loop on the open sea (NEVER disappears or teleports!)
-      const angle = t * 0.14;
-      const rx = 64;
-      const rz = 15;
+      // Grand wide scenic round-trip ocean loop (rx=112m, rz=46m, ~71s per lap — NEVER disappears or teleports!)
+      const angle = t * 0.088;
+      const rx = 112;
+      const rz = 46;
       const cx = Math.cos(angle) * rx;
-      const cz = -118 + Math.sin(angle) * rz;
+      const cz = -148 + Math.sin(angle) * rz;
       const vx = -Math.sin(angle) * rx;
       const vz = Math.cos(angle) * rz;
-      motorboatRef.current.position.set(cx, -0.72 + Math.sin(t * 1.4) * 0.08, cz);
+      motorboatRef.current.position.set(cx, -0.72 + Math.sin(t * 1.35) * 0.09, cz);
       motorboatRef.current.rotation.y = Math.atan2(-vz, vx);
       // Gentle realistic ocean roll + subtle banking on turns
-      motorboatRef.current.rotation.x = Math.sin(angle) * 0.025 + Math.cos(t * 1.1) * 0.014;
-      motorboatRef.current.rotation.z = Math.sin(t * 0.95) * 0.012;
+      motorboatRef.current.rotation.x = Math.sin(angle) * 0.028 + Math.cos(t * 1.05) * 0.015;
+      motorboatRef.current.rotation.z = Math.sin(t * 0.9) * 0.012;
     }
   });
 
@@ -531,14 +531,14 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         <BeachUmbrella key={i} pos={[bx, bz]} color={col} tilt={tilt} y={-0.5} />
       ))}
 
-      {/* Realistic Sailing Yachts moored cleanly outside the cruise ship loop */}
+      {/* Realistic Sailing Yachts moored cleanly outside the grand cruise ship loop */}
       <group ref={boatsRef}>
-        <RealisticYacht position={[-88, -0.74, -124]} rotY={0.35} stripeColor="#0284c7" scale={1.15} />
-        <RealisticYacht position={[18, -0.74, -156]} rotY={-0.28} stripeColor="#0f766e" scale={1.25} />
-        <RealisticYacht position={[90, -0.74, -118]} rotY={2.72} stripeColor="#1e3a8a" scale={1.1} />
+        <RealisticYacht position={[-142, -0.74, -138]} rotY={0.35} stripeColor="#0284c7" scale={1.15} />
+        <RealisticYacht position={[0, -0.74, -214]} rotY={-0.28} stripeColor="#0f766e" scale={1.25} />
+        <RealisticYacht position={[142, -0.74, -142]} rotY={2.72} stripeColor="#1e3a8a" scale={1.1} />
       </group>
-      {/* Luxury Coastal Cruise Ship gliding smoothly in a continuous round-trip oval loop */}
-      <group ref={motorboatRef} position={[64, -0.72, -118]}>
+      {/* Luxury Coastal Cruise Ship gliding smoothly in a grand 224m×92m continuous round-trip loop */}
+      <group ref={motorboatRef} position={[112, -0.72, -148]}>
         <RealisticCruiseShip evening={isEvening} />
       </group>
 

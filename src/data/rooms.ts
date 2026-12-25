@@ -93,38 +93,39 @@ export const ROOM_PRESET_MAP = Object.fromEntries(
   ROOM_PRESETS.map((p) => [p.id, p])
 ) as Record<RoomPreset['id'], RoomPreset>;
 
-/** Waypoints where idle / completed builders AND ambient teammates autonomously explore the entire campus! */
+/**
+ * Exact furniture-aligned break waypoints (verified millimeter-by-millimeter against OfficeFurniture.tsx!).
+ * Every seated spot matches its real chair / sofa cushion / bar stool height & facing angle.
+ */
 export const BREAK_WAYPOINTS: WalkWaypoint[] = [
-  // Coffee Bar (screened cleanly behind privacy wall, South of restroom corridor)
-  { id: 'coffee-1', zone: 'coffee', position: [20.8, 0, -2.5], facingY: Math.PI, seated: false },
-  { id: 'coffee-2', zone: 'coffee', position: [22.6, 0, -2.5], facingY: Math.PI, seated: false },
-  { id: 'coffee-3', zone: 'coffee', position: [24.4, 0, -2.5], facingY: Math.PI, seated: false },
-  { id: 'coffee-4', zone: 'coffee', position: [26.0, 0, -2.5], facingY: Math.PI, seated: false },
-  // Lunch Cafeteria
-  { id: 'lunch-1', zone: 'lunch', position: [19.0, 0, 1.4], facingY: Math.PI * 0.5, seated: true },
-  { id: 'lunch-2', zone: 'lunch', position: [21.6, 0, 1.4], facingY: -Math.PI * 0.5, seated: true },
-  { id: 'lunch-3', zone: 'lunch', position: [23.5, 0, 0.2], facingY: Math.PI * 0.5, seated: true },
-  { id: 'lunch-4', zone: 'lunch', position: [19.0, 0, 4.0], facingY: Math.PI * 0.5, seated: true },
-  { id: 'lunch-5', zone: 'lunch', position: [24.8, 0, 4.0], facingY: -Math.PI * 0.5, seated: true },
-  // Gaming & Relaxation Lounge (sofa facing TV on East side, foosball & arcade)
-  { id: 'gaming-1', zone: 'gaming', position: [22.0, 0, 13.8], facingY: Math.PI / 2, seated: true },
-  { id: 'gaming-2', zone: 'gaming', position: [22.0, 0, 15.2], facingY: Math.PI / 2, seated: true },
-  { id: 'gaming-3', zone: 'gaming', position: [25.6, 0, 9.2], facingY: Math.PI * 0.5, seated: false },
-  { id: 'gaming-4', zone: 'gaming', position: [19.0, 0, 9.4], facingY: Math.PI, seated: false },
-  { id: 'gaming-5', zone: 'gaming', position: [24.4, 0, 11.4], facingY: 0, seated: false },
-  // Restroom Corridor (outside real Men & Women doors)
+  // Coffee Bar Stools (exact stool positions Z = -3.75, facing North -Z toward counter; y=+0.24 lifts hips onto tall stool!)
+  { id: 'stool-1', zone: 'coffee', position: [20.8, 0.24, -3.75], facingY: Math.PI, seated: true },
+  { id: 'stool-2', zone: 'coffee', position: [22.0, 0.24, -3.75], facingY: Math.PI, seated: true },
+  { id: 'stool-3', zone: 'coffee', position: [23.2, 0.24, -3.75], facingY: Math.PI, seated: true },
+  { id: 'stool-4', zone: 'coffee', position: [24.4, 0.24, -3.75], facingY: Math.PI, seated: true },
+  // Lunch Bistro Chairs (Table 1: [20.2, 1.4], Table 2: [24.6, 0.2], Table 3: [24.2, 3.6]; chairs at ±1.12m!)
+  { id: 'lunch-1l', zone: 'lunch', position: [19.08, 0, 1.4], facingY: Math.PI / 2, seated: true },
+  { id: 'lunch-1r', zone: 'lunch', position: [21.32, 0, 1.4], facingY: -Math.PI / 2, seated: true },
+  { id: 'lunch-2l', zone: 'lunch', position: [23.48, 0, 0.2], facingY: Math.PI / 2, seated: true },
+  { id: 'lunch-2r', zone: 'lunch', position: [25.72, 0, 0.2], facingY: -Math.PI / 2, seated: true },
+  { id: 'lunch-3l', zone: 'lunch', position: [23.08, 0, 3.6], facingY: Math.PI / 2, seated: true },
+  { id: 'lunch-3r', zone: 'lunch', position: [25.32, 0, 3.6], facingY: -Math.PI / 2, seated: true },
+  // Gaming Designer Sofa (at [21.6, 14.6] facing East +X straight toward TV!)
+  { id: 'sofa-1', zone: 'gaming', position: [21.65, 0, 13.5], facingY: Math.PI / 2, seated: true },
+  { id: 'sofa-2', zone: 'gaming', position: [21.65, 0, 15.65], facingY: Math.PI / 2, seated: true },
+  // Arcade Cabinets (at X=26.7, Z=9.2 & 11.0 facing West; player stands clearly in front facing East!)
+  { id: 'arcade-1', zone: 'gaming', position: [25.45, 0, 9.2], facingY: Math.PI / 2, seated: false },
+  { id: 'arcade-2', zone: 'gaming', position: [25.45, 0, 11.0], facingY: Math.PI / 2, seated: false },
+  // Foosball Table (at [19.4, 9.6], handles along Z=±0.68; players stand clearly outside handles!)
+  { id: 'foosball-n', zone: 'gaming', position: [19.4, 0, 8.28], facingY: 0, seated: false },
+  { id: 'foosball-s', zone: 'gaming', position: [19.4, 0, 10.92], facingY: Math.PI, seated: false },
+  // Restroom Corridor (standing neatly in front of closed Men & Women doors)
   { id: 'restroom-1', zone: 'restroom', position: [21.4, 0, -9.4], facingY: Math.PI, seated: false },
   { id: 'restroom-2', zone: 'restroom', position: [25.6, 0, -9.4], facingY: Math.PI, seated: false },
-  // Central Boulevard & War Room Glass Hallway strolls
-  { id: 'hall-1', zone: 'hallway', position: [-13.4, 0, -0.8], facingY: -Math.PI * 0.5, seated: false },
-  { id: 'hall-2', zone: 'hallway', position: [-13.4, 0, 3.2], facingY: -Math.PI * 0.5, seated: false },
-  { id: 'hall-3', zone: 'hallway', position: [-6.0, 0, -0.8], facingY: Math.PI, seated: false },
-  { id: 'hall-4', zone: 'hallway', position: [6.0, 0, -0.8], facingY: 0, seated: false },
-  { id: 'hall-5', zone: 'hallway', position: [-6.8, 0, 12.6], facingY: Math.PI * 0.4, seated: false },
-  { id: 'hall-6', zone: 'hallway', position: [6.8, 0, 12.6], facingY: -Math.PI * 0.4, seated: false },
-  // Outdoor Coastal Patio Terrace (resting solidly on stone plaza top Y = -0.23, clear of cafe tables!)
-  { id: 'patio-1', zone: 'patio', position: [29.2, -0.23, -3.1], facingY: Math.PI * 0.5, seated: false },
-  { id: 'patio-2', zone: 'patio', position: [29.2, -0.23, 1.1], facingY: Math.PI * 0.5, seated: false },
+  // Quiet Corridor / Patio Terrace strolls (max 1–2 at a time)
+  { id: 'hall-1', zone: 'hallway', position: [-13.4, 0, -0.8], facingY: -Math.PI / 2, seated: false },
+  { id: 'patio-1', zone: 'patio', position: [29.2, -0.23, -3.1], facingY: Math.PI / 2, seated: false },
+  { id: 'patio-2', zone: 'patio', position: [29.2, -0.23, 1.1], facingY: Math.PI / 2, seated: false },
 ];
 
 export const CONFERENCE_SCREEN_POS: [number, number, number] = [-27.58, 2.5, 3.3];

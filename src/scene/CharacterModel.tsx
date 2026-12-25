@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
+import { BREAK_WAYPOINTS } from '../data/rooms';
 import { useOfficeStore } from '../store/useOfficeStore';
 import type { EmployeeStaticProfile, EmployeeStatus, HairStyle } from '../types/office';
 
@@ -281,13 +282,19 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
     const dist = Math.hypot(dx, dz);
     const isWalking = dist > 0.08;
 
+    const matchedWp = BREAK_WAYPOINTS.find(
+      (wp) => Math.hypot(wp.position[0] - targetPos[0], wp.position[2] - targetPos[2]) < 0.08
+    );
+
     if (isWalking) {
-      const speed = 2.8;
+      const speed = 2.6;
       const step = Math.min(dist, speed * dt);
       posRef.current.x += (dx / dist) * step;
       posRef.current.z += (dz / dist) * step;
       const desiredRot = Math.atan2(dx, dz);
       rotRef.current = THREE.MathUtils.lerp(rotRef.current, desiredRot, Math.min(1, dt * 8));
+      const walkY = runtime.targetZone === 'patio' && dist < 1.8 ? targetPos[1] : 0;
+      posRef.current.y = THREE.MathUtils.lerp(posRef.current.y, walkY, Math.min(1, dt * 7));
     } else {
       const isHomeStation =
         runtime.targetZone === 'desk' ||
@@ -298,15 +305,16 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
         runtime.targetZone === 'door';
       const desiredRot = isHomeStation
         ? profile.homeRotationY
-        : runtime.targetZone === 'gaming'
-          ? Math.PI / 2
-          : runtime.targetZone === 'coffee' || runtime.targetZone === 'restroom'
-            ? Math.PI
-            : Math.PI * 0.5;
-      rotRef.current = THREE.MathUtils.lerp(rotRef.current, desiredRot, Math.min(1, dt * 6));
+        : matchedWp
+          ? matchedWp.facingY
+          : runtime.targetZone === 'gaming'
+            ? Math.PI / 2
+            : runtime.targetZone === 'coffee' || runtime.targetZone === 'restroom'
+              ? Math.PI
+              : Math.PI * 0.5;
+      rotRef.current = THREE.MathUtils.lerp(rotRef.current, desiredRot, Math.min(1, dt * 7));
+      posRef.current.y = THREE.MathUtils.lerp(posRef.current.y, targetPos[1] ?? 0, Math.min(1, dt * 8));
     }
-
-    posRef.current.y = THREE.MathUtils.lerp(posRef.current.y, targetPos[1] ?? 0, Math.min(1, dt * 8));
 
     if (rootRef.current) {
       rootRef.current.position.set(posRef.current.x, posRef.current.y, posRef.current.z);
@@ -321,7 +329,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
           runtime.targetZone === 'manager' ||
           runtime.targetZone === 'boss' ||
           runtime.targetZone === 'reception')) ||
-        runtime.targetZone === 'lunch');
+        Boolean(matchedWp?.seated));
 
     if (bodyRef.current) {
       const baseY = isSeated ? -0.14 : 0;
