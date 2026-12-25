@@ -413,18 +413,19 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         <boxGeometry args={[64, pY - sY + 0.06, 48]} />
         <meshStandardMaterial map={plazaTex} roughness={0.8} />
       </mesh>
-      {/* Front Entrance Steps bridging plaza (pY) -> building floor (0) */}
-      <mesh position={[0, pY + 0.06, 20.6]} receiveShadow>
-        <boxGeometry args={[10.8, 0.12, 3.6]} />
+      {/* Clean architectural front steps & recessed threshold mat (zero overlap with door tracks or columns!) */}
+      <mesh position={[0, -0.17, 21.65]} receiveShadow>
+        <boxGeometry args={[9.4, 0.12, 1.5]} />
         <meshStandardMaterial color="#d9d4c9" roughness={0.75} />
       </mesh>
-      <mesh position={[0, pY + 0.18, 19.75]} receiveShadow>
-        <boxGeometry args={[9.4, 0.12, 1.7]} />
+      <mesh position={[0, -0.1, 20.0]} receiveShadow>
+        <boxGeometry args={[9.4, 0.16, 1.85]} />
         <meshStandardMaterial color="#e5e0d5" roughness={0.72} />
       </mesh>
-      <mesh position={[0, 0.005, 19.45]}>
-        <boxGeometry args={[5.8, 0.015, 1.1]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.95} />
+      {/* Clean charcoal welcome mat seated cleanly outside door track (Z = 19.65..20.55) */}
+      <mesh position={[0, -0.012, 20.08]}>
+        <boxGeometry args={[4.8, 0.016, 0.92]} />
+        <meshStandardMaterial color="#334155" roughness={0.95} />
       </mesh>
 
       {/* Courtyard Reflecting Pool */}
@@ -436,15 +437,17 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         </mesh>
       </group>
 
-      {/* Outdoor "OneSoftwareOffice" Monument Sign */}
+      {/* Outdoor "OneSoftwareOffice" Monument Sign matching executive brand board */}
       <group position={[8.6, pY, 24.4]}>
-        <mesh position={[0, 0.85, 0]}><boxGeometry args={[5.4, 1.7, 0.45]} /><meshStandardMaterial color="#1e293b" roughness={0.45} /></mesh>
-        <mesh position={[0, 0.15, 0]}><boxGeometry args={[5.8, 0.3, 0.72]} /><meshStandardMaterial color="#cbd5e1" /></mesh>
-        <Text position={[0, 0.96, 0.24]} fontSize={0.42} color="#f8fafc" anchorX="center" anchorY="middle">
+        <mesh position={[0, 0.9, 0]}><boxGeometry args={[5.8, 1.5, 0.36]} /><meshStandardMaterial color="#334155" metalness={0.55} roughness={0.35} /></mesh>
+        <mesh position={[0, 0.9, 0.04]}><boxGeometry args={[5.5, 1.24, 0.32]} /><meshStandardMaterial color="#1e293b" roughness={0.42} /></mesh>
+        <mesh position={[0, 0.14, 0]}><boxGeometry args={[6.1, 0.28, 0.68]} /><meshStandardMaterial color="#cbd5e1" roughness={0.65} /></mesh>
+        <mesh position={[0, 0.3, 0.2]}><boxGeometry args={[4.6, 0.04, 0.04]} /><meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={1.1} /></mesh>
+        <Text position={[0, 1.02, 0.22]} fontSize={0.42} color="#f8fafc" anchorX="center" anchorY="middle">
           OneSoftwareOffice
         </Text>
-        <Text position={[0, 0.56, 0.24]} fontSize={0.16} color="#38bdf8" anchorX="center" anchorY="middle">
-          BEACHFRONT AI CAMPUS
+        <Text position={[0, 0.62, 0.22]} fontSize={0.14} color="#7dd3fc" anchorX="center" anchorY="middle">
+          AGENTIC AI SOFTWARE STUDIO
         </Text>
       </group>
 
@@ -481,12 +484,12 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         ))}
       </group>
 
-      {/* Warm beachfront pathway lighting bollards */}
+      {/* Warm beachfront pathway lighting bollards (neatly aligned outside steps & columns) */}
       {[
-        [-5.8, 22.8],
-        [5.8, 22.8],
-        [-5.8, 26.8],
-        [5.8, 26.8],
+        [-6.6, 22.8],
+        [6.6, 22.8],
+        [-6.6, 26.8],
+        [6.6, 26.8],
         [-28.8, 19.6],
         [28.8, 19.6],
       ].map(([bx, bz], i) => (

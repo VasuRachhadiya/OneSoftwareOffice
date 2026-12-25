@@ -9,6 +9,7 @@ import {
   drawClockCanvas,
   getBrandLogoTexture,
   getConcreteFloorTexture,
+  getEntranceFasciaTexture,
   getKanbanTexture,
   getMinecraftPaintingTexture,
   getTechPrintTexture,
@@ -159,8 +160,8 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
   const triggerDoor = useOfficeStore((s) => s.triggerDoorAutoCycle);
   const setOpenDoorman = useOfficeStore((s) => s.setOpenDoormanPopover);
 
-  const leftDoorRef = useRef<THREE.Mesh>(null);
-  const rightDoorRef = useRef<THREE.Mesh>(null);
+  const leftDoorRef = useRef<THREE.Group>(null);
+  const rightDoorRef = useRef<THREE.Group>(null);
 
   const woodTex = useMemo(() => {
     const t = getWoodFloorTexture().clone();
@@ -177,6 +178,7 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
   const codePrintTex = useMemo(() => getTechPrintTexture('code'), []);
   const kanbanTex = useMemo(() => getKanbanTexture(), []);
   const brandLogoTex = useMemo(() => getBrandLogoTexture(), []);
+  const fasciaTex = useMemo(() => getEntranceFasciaTexture(), []);
 
   const { clockTex, clockCtx } = useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -269,20 +271,95 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
       <GlassPartition position={[-15.35, 0, 19]} length={25.3} height={H} axis="x" bays={6} privacyBand={false} tint={lighting.windowTint} />
       <GlassPartition position={[15.35, 0, 19]} length={25.3} height={H} axis="x" bays={6} privacyBand={false} tint={lighting.windowTint} />
 
-      {/* Entrance canopy & sliding glass doors */}
-      <mesh position={[0, 3.85, 20.6]} castShadow>
-        <boxGeometry args={[9.6, 0.28, 3.4]} />
-        <meshStandardMaterial color="#1e293b" metalness={0.45} roughness={0.38} />
-      </mesh>
-      <mesh position={[-4.4, 1.9, 21.8]}><boxGeometry args={[0.22, 3.8, 0.22]} /><meshStandardMaterial color="#334155" /></mesh>
-      <mesh position={[4.4, 1.9, 21.8]}><boxGeometry args={[0.22, 3.8, 0.22]} /><meshStandardMaterial color="#334155" /></mesh>
-      <mesh position={[0, 4.15, 19]}>
-        <boxGeometry args={[5.7, 2.05, 0.2]} />
-        <meshStandardMaterial color="#0f172a" roughness={0.45} metalness={0.5} />
-      </mesh>
-      <Text position={[0, 4.15, 19.12]} fontSize={0.46} color="#38bdf8" anchorX="center" anchorY="middle">
-        OneSoftwareOffice
-      </Text>
+      {/* ---- ARCHITECTURAL TIMBER-AND-GLASS ENTRANCE PORTICO & EXECUTIVE NAME BOARD ---- */}
+      {/* Open skylight glass roof with brushed slate aluminum fascia & warm oak soffit */}
+      <group>
+        {/* Perimeter aluminum fascia beams (open hollow center lets sunlight & camera see right inside!) */}
+        <mesh position={[0, 3.56, 21.1]} castShadow>
+          <boxGeometry args={[10.8, 0.24, 0.26]} />
+          <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.35} />
+        </mesh>
+        <mesh position={[-5.28, 3.56, 20.05]}>
+          <boxGeometry args={[0.24, 0.24, 2.34]} />
+          <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.35} />
+        </mesh>
+        <mesh position={[5.28, 3.56, 20.05]}>
+          <boxGeometry args={[0.24, 0.24, 2.34]} />
+          <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.35} />
+        </mesh>
+        {/* Warm natural oak side louver rafters */}
+        {[-3.6, -1.8, 0, 1.8, 3.6].map((rx) => (
+          <mesh key={rx} position={[rx, 3.54, 20.05]}>
+            <boxGeometry args={[0.14, 0.14, 2.02]} />
+            <meshStandardMaterial color="#b08962" roughness={0.62} />
+          </mesh>
+        ))}
+        {/* Clear tinted glass skylight pane over entrance */}
+        <mesh position={[0, 3.64, 20.05]}>
+          <boxGeometry args={[10.35, 0.04, 1.98]} />
+          <meshStandardMaterial color="#bae6fd" transparent opacity={0.2} roughness={0.08} metalness={0.35} depthWrite={false} />
+        </mesh>
+
+        {/* Two architectural stone-clad support columns OUTSIDE the steps on travertine plinths */}
+        {[-5.25, 5.25].map((cx) => (
+          <group key={cx} position={[cx, 0, 21.05]}>
+            {/* Stone base plinth sitting flush on plaza (-0.23) */}
+            <mesh position={[0, -0.02, 0]}>
+              <boxGeometry args={[0.62, 0.42, 0.62]} />
+              <meshStandardMaterial color="#cbd5e1" roughness={0.68} />
+            </mesh>
+            {/* Dark bronze/slate architectural column shaft */}
+            <mesh position={[0, 1.86, 0]} castShadow>
+              <boxGeometry args={[0.34, 3.34, 0.34]} />
+              <meshStandardMaterial color="#334155" metalness={0.48} roughness={0.4} />
+            </mesh>
+            {/* Warm wood accent inlay strip facing outward */}
+            <mesh position={[0, 1.86, 0.176]}>
+              <boxGeometry args={[0.14, 3.0, 0.02]} />
+              <meshStandardMaterial color="#b08962" roughness={0.6} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Executive Backlit Company Name Board mounted prominently ABOVE the entrance fascia */}
+        <group position={[0, 4.46, 19.12]}>
+          {/* Brushed aluminum outer frame */}
+          <mesh castShadow>
+            <boxGeometry args={[7.4, 1.62, 0.24]} />
+            <meshStandardMaterial color="#64748b" metalness={0.65} roughness={0.3} />
+          </mesh>
+          {/* Dark chamfered inner backing */}
+          <mesh position={[0, 0, 0.03]}>
+            <boxGeometry args={[7.14, 1.38, 0.2]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.42} />
+          </mesh>
+          {/* Crisp high-resolution executive fascia sign graphic */}
+          <mesh position={[0, 0, 0.14]}>
+            <planeGeometry args={[7.05, 1.54]} />
+            <meshStandardMaterial
+              map={fasciaTex}
+              emissive="#bae6fd"
+              emissiveMap={fasciaTex}
+              emissiveIntensity={0.36}
+              roughness={0.34}
+              metalness={0.22}
+            />
+          </mesh>
+          {/* Subtle glowing edge accent strip on bottom edge */}
+          <mesh position={[0, -0.82, 0.14]}>
+            <boxGeometry args={[7.2, 0.04, 0.06]} />
+            <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={1.1} />
+          </mesh>
+        </group>
+
+        {/* Subtle wall transom header linking doors neatly to signboard */}
+        <mesh position={[0, 3.44, 19]}>
+          <boxGeometry args={[5.56, 0.44, 0.16]} />
+          <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.38} />
+        </mesh>
+      </group>
+
+      {/* Interactive framed sliding glass main entrance doors */}
       <group
         onClick={(e) => {
           e.stopPropagation();
@@ -290,17 +367,25 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
           setOpenDoorman(true);
         }}
       >
-        <mesh ref={leftDoorRef} position={[-1.35, 1.55, 19]}>
-          <boxGeometry args={[2.6, 3.05, 0.08]} />
-          <meshStandardMaterial color="#e0f2fe" transparent opacity={0.34} roughness={0.1} metalness={0.35} depthWrite={false} />
-        </mesh>
-        <mesh ref={rightDoorRef} position={[1.35, 1.55, 19]}>
-          <boxGeometry args={[2.6, 3.05, 0.08]} />
-          <meshStandardMaterial color="#e0f2fe" transparent opacity={0.34} roughness={0.1} metalness={0.35} depthWrite={false} />
-        </mesh>
+        <group ref={leftDoorRef} position={[-1.35, 1.55, 19]}>
+          <mesh>
+            <boxGeometry args={[2.56, 3.05, 0.06]} />
+            <meshStandardMaterial color="#e0f2fe" transparent opacity={0.28} roughness={0.08} metalness={0.35} depthWrite={false} />
+          </mesh>
+          <mesh position={[1.24, 0, 0]}><boxGeometry args={[0.08, 3.05, 0.09]} /><meshStandardMaterial color="#334155" metalness={0.5} /></mesh>
+          <mesh position={[1.05, -0.15, 0.055]}><cylinderGeometry args={[0.022, 0.022, 0.78, 8]} /><meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.18} /></mesh>
+        </group>
+        <group ref={rightDoorRef} position={[1.35, 1.55, 19]}>
+          <mesh>
+            <boxGeometry args={[2.56, 3.05, 0.06]} />
+            <meshStandardMaterial color="#e0f2fe" transparent opacity={0.28} roughness={0.08} metalness={0.35} depthWrite={false} />
+          </mesh>
+          <mesh position={[-1.24, 0, 0]}><boxGeometry args={[0.08, 3.05, 0.09]} /><meshStandardMaterial color="#334155" metalness={0.5} /></mesh>
+          <mesh position={[-1.05, -0.15, 0.055]}><cylinderGeometry args={[0.022, 0.022, 0.78, 8]} /><meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.18} /></mesh>
+        </group>
       </group>
-      <mesh position={[-2.7, 1.6, 19]}><boxGeometry args={[0.16, 3.2, 0.24]} /><meshStandardMaterial color="#0f172a" /></mesh>
-      <mesh position={[2.7, 1.6, 19]}><boxGeometry args={[0.16, 3.2, 0.24]} /><meshStandardMaterial color="#0f172a" /></mesh>
+      <mesh position={[-2.7, 1.6, 19]}><boxGeometry args={[0.16, 3.2, 0.22]} /><meshStandardMaterial color="#1e293b" metalness={0.5} /></mesh>
+      <mesh position={[2.7, 1.6, 19]}><boxGeometry args={[0.16, 3.2, 0.22]} /><meshStandardMaterial color="#1e293b" metalness={0.5} /></mesh>
 
       {/* ---- 1. BOSS / CEO EXECUTIVE SUITE (X: -28..-16.5, Z: -19..-7.0) ---- */}
       <GlassPartition position={[-22.25, 0, -7.0]} length={11.5} axis="x" bays={4} />

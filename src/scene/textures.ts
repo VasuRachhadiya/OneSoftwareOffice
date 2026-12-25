@@ -1120,3 +1120,104 @@ export function getGamingTvTexture(): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+/**
+ * Executive architectural entrance fascia sign texture
+ * Matching favicon.svg & lobby brand identity (brushed slate-navy, brushed aluminum trim,
+ * rounded gradient "1" icon mark, crisp white wordmark & AI Software Studio subtitle).
+ */
+export function getEntranceFasciaTexture(): THREE.CanvasTexture {
+  const key = 'entrance-fascia-sign';
+  if (textureCache.has(key)) return textureCache.get(key)!;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280;
+  canvas.height = 280;
+  const ctx = canvas.getContext('2d')!;
+
+  // Rich brushed slate-indigo metallic gradient (never flat pitch-black!)
+  const bg = ctx.createLinearGradient(0, 0, 1280, 280);
+  bg.addColorStop(0, '#1e293b');
+  bg.addColorStop(0.5, '#0f172a');
+  bg.addColorStop(1, '#1e293b');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1280, 280);
+
+  // Subtle horizontal brushed metallic sheen streaks
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+  for (let y = 0; y < 280; y += 6) {
+    ctx.fillRect(0, y, 1280, 2);
+  }
+
+  // Soft overhead architectural glow halo
+  const halo = ctx.createRadialGradient(640, 120, 40, 640, 140, 560);
+  halo.addColorStop(0, 'rgba(56, 189, 248, 0.20)');
+  halo.addColorStop(0.55, 'rgba(99, 102, 241, 0.10)');
+  halo.addColorStop(1, 'rgba(15, 23, 42, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, 1280, 280);
+
+  // Crisp inner hairline accent frame
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(14, 14, 1252, 252, 18);
+  ctx.stroke();
+
+  // Signature cyan-to-indigo bottom accent bar
+  const bar = ctx.createLinearGradient(120, 0, 1160, 0);
+  bar.addColorStop(0, 'rgba(14, 165, 233, 0)');
+  bar.addColorStop(0.2, '#38bdf8');
+  bar.addColorStop(0.5, '#6366f1');
+  bar.addColorStop(0.8, '#38bdf8');
+  bar.addColorStop(1, 'rgba(14, 165, 233, 0)');
+  ctx.fillStyle = bar;
+  ctx.fillRect(120, 252, 1040, 6);
+
+  // Matching squircle "1" icon mark (identical to favicon.svg & lobby wall!)
+  const iconX = 118;
+  const iconY = 66;
+  const iconS = 148;
+  const ig = ctx.createLinearGradient(iconX, iconY, iconX + iconS, iconY + iconS);
+  ig.addColorStop(0, '#0ea5e9');
+  ig.addColorStop(0.55, '#4f46e5');
+  ig.addColorStop(1, '#312e81');
+  ctx.fillStyle = ig;
+  ctx.beginPath();
+  ctx.roundRect(iconX, iconY, iconS, iconS, 36);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Bold geometric "1" inside badge
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 94px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('1', iconX + iconS / 2, iconY + iconS / 2 + 4);
+
+  // Pulse dot accent on icon badge
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(iconX + iconS - 26, iconY + 30, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crisp executive wordmark
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 88px system-ui, -apple-system, sans-serif';
+  ctx.fillText('OneSoftwareOffice', 302, 146);
+
+  // Refined spaced tagline underneath
+  ctx.fillStyle = '#7dd3fc';
+  ctx.font = '600 24px ui-monospace, SFMono-Regular, monospace';
+  ctx.fillText('A G E N T I C   A I   S O F T W A R E   S T U D I O', 308, 198);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  textureCache.set(key, tex);
+  return tex;
+}
