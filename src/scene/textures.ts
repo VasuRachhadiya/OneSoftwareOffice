@@ -899,3 +899,120 @@ export function getSprintBoardTexture(): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+/** Lush manicured corporate campus grass lawn with subtle mowing stripes */
+export function getGrassTexture(): THREE.CanvasTexture {
+  const key = 'campus-grass';
+  if (textureCache.has(key)) return textureCache.get(key)!;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  for (let i = 0; i < 8; i += 1) {
+    ctx.fillStyle = i % 2 === 0 ? '#6ca856' : '#639c4e';
+    ctx.fillRect(0, i * 64, 512, 64);
+  }
+  for (let i = 0; i < 2400; i += 1) {
+    const x = (i * 137) % 512;
+    const y = (i * 293) % 512;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(134, 194, 102, 0.28)' : 'rgba(65, 114, 51, 0.22)';
+    ctx.fillRect(x, y, 2, 4);
+  }
+  const tex = configureRepeat(new THREE.CanvasTexture(canvas), 20, 20);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/** Architectural travertine / stone paver plaza tiles */
+export function getPlazaStoneTexture(): THREE.CanvasTexture {
+  const key = 'plaza-stone';
+  if (textureCache.has(key)) return textureCache.get(key)!;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#c5c0b5';
+  ctx.fillRect(0, 0, 512, 512);
+  const tones = ['#ded9cf', '#d7d1c6', '#e2ddd4', '#d1cbc0'];
+  for (let r = 0; r < 8; r += 1) {
+    const off = (r % 2) * 32;
+    for (let c = -1; c < 9; c += 1) {
+      ctx.fillStyle = tones[(r * 3 + Math.abs(c)) % tones.length];
+      ctx.fillRect(c * 64 + off + 2, r * 64 + 2, 60, 60);
+    }
+  }
+  const tex = configureRepeat(new THREE.CanvasTexture(canvas), 8, 6);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/** Clean corporate asphalt road / driveway texture */
+export function getAsphaltTexture(): THREE.CanvasTexture {
+  const key = 'asphalt';
+  if (textureCache.has(key)) return textureCache.get(key)!;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#3f4652';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 1600; i += 1) {
+    const x = (i * 89) % 256;
+    const y = (i * 151) % 256;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.12)';
+    ctx.fillRect(x, y, 2, 2);
+  }
+  const tex = configureRepeat(new THREE.CanvasTexture(canvas), 14, 2);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/** Distant city glass-tower window facade texture */
+export function getTowerWindowsTexture(isEvening: boolean): THREE.CanvasTexture {
+  const key = `tower-win-${isEvening ? 'eve' : 'day'}`;
+  if (textureCache.has(key)) return textureCache.get(key)!;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = isEvening ? '#1e293b' : '#7b94ad';
+  ctx.fillRect(0, 0, 256, 512);
+  for (let y = 12; y < 500; y += 22) {
+    for (let x = 10; x < 246; x += 24) {
+      const lit = (x * 7 + y * 13) % 5 !== 0;
+      if (isEvening) {
+        ctx.fillStyle = lit ? ((x + y) % 3 === 0 ? '#fde68a' : '#bae6fd') : '#0f172a';
+      } else {
+        ctx.fillStyle = lit ? '#d9eeff' : '#5e7a96';
+      }
+      ctx.fillRect(x, y, 16, 12);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/** Subtle ambient standby screen for expansion corporate pod desks */
+export function getAmbientMonitorTexture(variant: number): THREE.CanvasTexture {
+  const key = `ambient-mon-${variant % 3}`;
+  if (textureCache.has(key)) return textureCache.get(key)!;
+  const canvas = document.createElement('canvas');
+  canvas.width = 192;
+  canvas.height = 120;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, 192, 120);
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, 0, 192, 18);
+  const accent = ['#38bdf8', '#6366f1', '#14b8a6'][variant % 3];
+  for (let i = 0; i < 6; i += 1) {
+    ctx.fillStyle = i % 2 === 0 ? accent : '#475569';
+    ctx.fillRect(14, 28 + i * 13, 36 + ((i * 29 + variant * 17) % 110), 6);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  textureCache.set(key, tex);
+  return tex;
+}

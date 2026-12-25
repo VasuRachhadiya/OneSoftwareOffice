@@ -1,27 +1,22 @@
+import { POD_GRID } from './rooms';
 import type { EmployeeStaticProfile } from '../types/office';
 
 /**
- * Connected desk pod geometry:
- * Cluster 1 (North Pod): 3 side-by-side x 2 back-to-back = 6 connected desks
- *   Pod center: X = -0.8, Z = -2.8
- *   Columns (width 1.84m): -2.64, -0.80, +1.04
- *   North row desks: Z = -3.26 (facing +Z, chairs at Z = -4.02, rotationY = 0)
- *   South row desks: Z = -2.34 (facing -Z, chairs at Z = -1.58, rotationY = Math.PI)
- *
- * Cluster 2 (South Pod): 2 side-by-side x 2 back-to-back = 4 connected desks
- *   Pod center: X = -0.8, Z = +1.7
- *   Columns (width 1.84m): -1.72, +0.12
- *   North row desks: Z = +1.24 (facing +Z, chairs at Z = +0.48, rotationY = 0)
- *   South row desks: Z = +2.16 (facing -Z, chairs at Z = +2.92, rotationY = Math.PI)
+ * Helper to place a named AI employee at an exact pod inside the
+ * 2-row x 4-column connected 2x2 desk pod grid (32 desks total!).
+ * - row: 0 (North row, Z = -4.3) or 1 (South row, Z = +2.7)
+ * - col: 0..3 (X = -9.3, -3.1, +3.1, +9.3)
+ * - slotX: 0 (left side) or 1 (right side)
+ * - facingSignZ: 1 (North side facing +Z toward divider) or -1 (South side facing -Z toward divider)
  */
-
-const buildDeskCoords = (
-  deskX: number,
-  deskZ: number,
-  facingSignZ: 1 | -1 // +1 means person sits on -Z side looking +Z; -1 sits on +Z side looking -Z
-) => {
-  const chairZ = deskZ - facingSignZ * 0.78;
-  const monitorZ = deskZ + facingSignZ * 0.22;
+const podSeat = (row: 0 | 1, col: 0 | 1 | 2 | 3, slotX: 0 | 1, facingSignZ: 1 | -1) => {
+  const cx = POD_GRID.colCentersX[col];
+  const cz = POD_GRID.rowCentersZ[row];
+  const deskX = cx + (slotX === 0 ? -POD_GRID.deskWidth / 2 : POD_GRID.deskWidth / 2);
+  const halfOffset = POD_GRID.dividerThickness / 2 + POD_GRID.deskDepth / 2;
+  const deskZ = cz - facingSignZ * halfOffset;
+  const chairZ = deskZ - facingSignZ * 0.86;
+  const monitorZ = deskZ + facingSignZ * 0.24;
   return {
     deskPosition: [deskX, 0, deskZ] as [number, number, number],
     chairPosition: [deskX, 0, chairZ] as [number, number, number],
@@ -32,24 +27,33 @@ const buildDeskCoords = (
   };
 };
 
+export interface ExtraDeskSlot {
+  id: string;
+  deskPosition: [number, number, number];
+  chairPosition: [number, number, number];
+  homeRotationY: number;
+  monitorPosition: [number, number, number];
+  facingSignZ: 1 | -1;
+}
+
 export const DESK_DIMENSIONS = {
-  width: 1.82,
-  depth: 0.9,
-  topHeight: 0.74,
-  dividerHeight: 1.16,
+  width: POD_GRID.deskWidth,
+  depth: POD_GRID.deskDepth,
+  topHeight: POD_GRID.deskTopHeight,
+  dividerHeight: 1.18,
 } as const;
 
 export const EMPLOYEES: EmployeeStaticProfile[] = [
-  // ---- CLUSTER 1: North Row (facing +Z toward divider) ----
+  // ---- POD (Row 0, Col 1) — Core Strategy & Frontend ----
   {
     id: 'research',
     name: 'Maya Chen',
     role: 'Research & Strategy Analyst',
     shortRole: 'Research',
     department: 'Builders',
-    deskLabel: 'A1',
+    deskLabel: 'P2-A',
     isBuilder: true,
-    ...buildDeskCoords(-2.64, -3.26, 1),
+    ...podSeat(0, 1, 0, 1),
     seatedAtHome: true,
     phase: 0,
     dependsOn: [],
@@ -79,9 +83,9 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
     role: 'Product Architect (Tech Lead)',
     shortRole: 'Architect',
     department: 'Builders',
-    deskLabel: 'A2',
+    deskLabel: 'P2-B',
     isBuilder: true,
-    ...buildDeskCoords(-0.8, -3.26, 1),
+    ...podSeat(0, 1, 1, 1),
     seatedAtHome: true,
     phase: 1,
     dependsOn: ['research'],
@@ -111,9 +115,9 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
     role: 'UI/UX & Graphic Designer',
     shortRole: 'Designer',
     department: 'Builders',
-    deskLabel: 'A3',
+    deskLabel: 'P2-C',
     isBuilder: true,
-    ...buildDeskCoords(1.04, -3.26, 1),
+    ...podSeat(0, 1, 0, -1),
     seatedAtHome: true,
     phase: 2,
     dependsOn: ['architect'],
@@ -137,17 +141,15 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
       heightScale: 0.98,
     },
   },
-
-  // ---- CLUSTER 1: South Row (facing -Z toward divider) ----
   {
     id: 'frontend',
     name: 'Ethan Brooks',
     role: 'Frontend Engineer',
     shortRole: 'Frontend',
     department: 'Builders',
-    deskLabel: 'A4',
+    deskLabel: 'P2-D',
     isBuilder: true,
-    ...buildDeskCoords(-2.64, -2.34, -1),
+    ...podSeat(0, 1, 1, -1),
     seatedAtHome: true,
     phase: 3,
     dependsOn: ['architect', 'designer', 'copywriter'],
@@ -171,15 +173,17 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
       heightScale: 1.0,
     },
   },
+
+  // ---- POD (Row 0, Col 2) — Platform, Data, Copy & QA ----
   {
     id: 'backend',
     name: 'Kenji Tanaka',
     role: 'Backend Engineer',
     shortRole: 'Backend',
     department: 'Builders',
-    deskLabel: 'A5',
+    deskLabel: 'P3-A',
     isBuilder: true,
-    ...buildDeskCoords(-0.8, -2.34, -1),
+    ...podSeat(0, 2, 0, 1),
     seatedAtHome: true,
     phase: 3,
     dependsOn: ['architect', 'database'],
@@ -209,9 +213,9 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
     role: 'Database & Data Architect',
     shortRole: 'Database',
     department: 'Builders',
-    deskLabel: 'A6',
+    deskLabel: 'P3-B',
     isBuilder: true,
-    ...buildDeskCoords(1.04, -2.34, -1),
+    ...podSeat(0, 2, 1, 1),
     seatedAtHome: true,
     phase: 2,
     dependsOn: ['architect'],
@@ -235,17 +239,15 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
       heightScale: 1.01,
     },
   },
-
-  // ---- CLUSTER 2: North Row (facing +Z toward divider) ----
   {
     id: 'copywriter',
     name: 'Chloe Bennett',
     role: 'Copywriter & SEO Specialist',
     shortRole: 'Copy/SEO',
     department: 'Builders',
-    deskLabel: 'B1',
+    deskLabel: 'P3-C',
     isBuilder: true,
-    ...buildDeskCoords(-1.72, 1.24, 1),
+    ...podSeat(0, 2, 0, -1),
     seatedAtHome: true,
     phase: 2,
     dependsOn: ['research', 'architect'],
@@ -275,9 +277,9 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
     role: 'QA & Automated Tester',
     shortRole: 'QA Test',
     department: 'Builders',
-    deskLabel: 'B2',
+    deskLabel: 'P3-D',
     isBuilder: true,
-    ...buildDeskCoords(0.12, 1.24, 1),
+    ...podSeat(0, 2, 1, -1),
     seatedAtHome: true,
     phase: 4,
     dependsOn: ['frontend', 'backend'],
@@ -302,16 +304,16 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
     },
   },
 
-  // ---- CLUSTER 2: South Row (facing -Z toward divider) ----
+  // ---- POD (Row 1, Col 1 & Col 2) — Security & DevOps facing central boulevard ----
   {
     id: 'security',
     name: 'Zara Hussain',
     role: 'Security & Performance Auditor',
     shortRole: 'Security',
     department: 'Builders',
-    deskLabel: 'B3',
+    deskLabel: 'P6-A',
     isBuilder: true,
-    ...buildDeskCoords(-1.72, 2.16, -1),
+    ...podSeat(1, 1, 1, 1),
     seatedAtHome: true,
     phase: 4,
     dependsOn: ['frontend', 'backend', 'database'],
@@ -341,9 +343,9 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
     role: 'DevOps & Deployment Engineer',
     shortRole: 'DevOps',
     department: 'Builders',
-    deskLabel: 'B4',
+    deskLabel: 'P7-A',
     isBuilder: true,
-    ...buildDeskCoords(0.12, 2.16, -1),
+    ...podSeat(1, 2, 0, 1),
     seatedAtHome: true,
     phase: 5,
     dependsOn: ['qa', 'security'],
@@ -377,11 +379,11 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
     department: 'Operations',
     deskLabel: 'HR',
     isBuilder: false,
-    homePosition: [8.0, 0, -10.55],
-    homeRotationY: 0, // faces South toward glass cabin front & open floor
-    deskPosition: [8.0, 0, -9.7],
-    chairPosition: [8.0, 0, -10.55],
-    monitorPosition: [8.0, 1.175, -9.5],
+    homePosition: [13.2, 0, -15.6],
+    homeRotationY: 0,
+    deskPosition: [13.2, 0, -14.7],
+    chairPosition: [13.2, 0, -15.6],
+    monitorPosition: [13.2, 1.175, -14.48],
     monitorNormal: [0, 0, -1],
     seatedAtHome: true,
     accentColor: '#a855f7',
@@ -411,11 +413,11 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
     department: 'Operations',
     deskLabel: 'LOBBY',
     isBuilder: false,
-    homePosition: [0.0, 0, 7.65],
-    homeRotationY: 0, // faces South toward entrance
-    deskPosition: [0.0, 0, 8.65],
-    chairPosition: [0.0, 0, 7.65],
-    monitorPosition: [0.5, 1.57, 9.02],
+    homePosition: [0.0, 0, 12.2],
+    homeRotationY: 0,
+    deskPosition: [0.0, 0, 12.2],
+    chairPosition: [0.0, 0, 12.2],
+    monitorPosition: [0.55, 1.57, 13.68],
     monitorNormal: [0, 0, -1],
     seatedAtHome: true,
     accentColor: '#f43f5e',
@@ -445,8 +447,8 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
     department: 'Operations',
     deskLabel: 'DOOR',
     isBuilder: false,
-    homePosition: [-2.65, 0, 11.45],
-    homeRotationY: 0.35, // greets guests entering from South
+    homePosition: [-3.65, 0, 17.0],
+    homeRotationY: 0.35,
     seatedAtHome: false,
     accentColor: '#10b981',
     personalityBio: 'Friendly concierge and security guardian welcoming every visitor, monitoring API connectivity, and operating the glass main doors.',
@@ -468,6 +470,36 @@ export const EMPLOYEES: EmployeeStaticProfile[] = [
     },
   },
 ];
+
+const OCCUPIED_KEYS = new Set(
+  EMPLOYEES.filter((e) => e.isBuilder).map((e) => `${e.deskPosition?.[0].toFixed(2)}_${e.deskPosition?.[2].toFixed(2)}`)
+);
+
+/** Remaining 22 expansion desks completing the grand 2 rows x 4 columns = 8 pods (32 desks total!) */
+export const EXTRA_DESK_SLOTS: ExtraDeskSlot[] = (() => {
+  const slots: ExtraDeskSlot[] = [];
+  ([0, 1] as const).forEach((row) => {
+    ([0, 1, 2, 3] as const).forEach((col) => {
+      ([0, 1] as const).forEach((slotX) => {
+        ([1, -1] as const).forEach((facingSignZ) => {
+          const seat = podSeat(row, col, slotX, facingSignZ);
+          const key = `${seat.deskPosition[0].toFixed(2)}_${seat.deskPosition[2].toFixed(2)}`;
+          if (!OCCUPIED_KEYS.has(key)) {
+            slots.push({
+              id: `extra-r${row}c${col}s${slotX}f${facingSignZ > 0 ? 'n' : 's'}`,
+              deskPosition: seat.deskPosition,
+              chairPosition: seat.chairPosition,
+              homeRotationY: seat.homeRotationY,
+              monitorPosition: seat.monitorPosition,
+              facingSignZ,
+            });
+          }
+        });
+      });
+    });
+  });
+  return slots;
+})();
 
 export const EMPLOYEE_MAP = Object.fromEntries(
   EMPLOYEES.map((e) => [e.id, e])

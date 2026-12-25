@@ -1,12 +1,33 @@
 import type { RoomPreset, WalkWaypoint } from '../types/office';
 
 export const OFFICE_BOUNDS = {
-  width: 36, // X: -18 to +18
-  depth: 26, // Z: -13 to +13
-  halfW: 18,
-  halfD: 13,
-  wallHeight: 4.6,
-  wallThickness: 0.24,
+  width: 56, // X: -28 to +28
+  depth: 38, // Z: -19 to +19
+  halfW: 28,
+  halfD: 19,
+  wallHeight: 5.2,
+  wallThickness: 0.28,
+  slabTopY: 0,
+  slabThickness: 0.44,
+  plazaY: -0.26,
+  grassY: -0.38,
+} as const;
+
+/**
+ * Corporate Workstation Pod Grid:
+ * 2 Rows x 4 Columns = 8 connected 2x2 back-to-back desk pods (32 total desks!)
+ * Wide walking aisles:
+ *   - Between columns (X): 2.40m clear aisle
+ *   - Between rows (Z): ~3.70m central boulevard between chair backs
+ *   - Outer ring walkway: 2.8m+ around entire floor
+ */
+export const POD_GRID = {
+  colCentersX: [-9.3, -3.1, 3.1, 9.3] as const,
+  rowCentersZ: [-4.3, 2.7] as const,
+  deskWidth: 1.9,
+  deskDepth: 0.95,
+  dividerThickness: 0.08,
+  deskTopHeight: 0.74,
 } as const;
 
 export const ROOM_PRESETS: RoomPreset[] = [
@@ -14,57 +35,57 @@ export const ROOM_PRESETS: RoomPreset[] = [
     id: 'full',
     label: 'Full Office',
     shortLabel: 'Full Office',
-    position: [15.5, 19.5, 25.5],
-    target: [-0.5, 0.8, -0.5],
-    description: 'Bird-eye architectural view of the entire sunlit studio',
+    position: [26, 27, 45],
+    target: [0, 0.8, 0.5],
+    description: 'Bird-eye architectural view of the grand 56m×38m sunlit campus',
   },
   {
     id: 'boss',
     label: 'Boss Office (POV)',
     shortLabel: 'Boss POV',
-    position: [-14.2, 1.85, -10.65],
-    target: [-0.8, 1.05, -0.8],
-    description: 'Sit inside the executive suite overlooking your AI engineering floor',
+    position: [-23.4, 2.15, -14.8],
+    target: [1.5, 1.0, -0.5],
+    description: 'Executive suite overlooking all 8 connected desk pods across the floor',
   },
   {
     id: 'workstations',
     label: 'Workstation Floor',
     shortLabel: 'Desks',
-    position: [6.8, 6.8, 8.2],
-    target: [-0.8, 0.9, -0.8],
-    description: 'Connected builder desk pods with live monitors and data pulses',
+    position: [14.5, 10.5, 13.5],
+    target: [-0.5, 0.8, -0.8],
+    description: '2 rows × 4 columns of back-to-back connected team desk pods with wide aisles',
   },
   {
     id: 'hr',
     label: 'HR & Manager Cabin',
     shortLabel: 'HR Cabin',
-    position: [7.8, 3.8, -1.5],
-    target: [8.0, 1.25, -9.8],
-    description: 'Enclosed glass-and-wood cabin for sprint tracking and team rules',
+    position: [12.2, 4.4, -4.8],
+    target: [13.2, 1.35, -15.2],
+    description: 'Glass-and-wood HR cabin with sprint velocity whiteboard and team rules',
   },
   {
     id: 'reception',
     label: 'Reception & Entrance',
     shortLabel: 'Reception',
-    position: [1.8, 2.55, 16.5],
-    target: [0.0, 1.3, 8.2],
-    description: 'Main glass doors, Doorman, curved reception desk, and backlit logo',
+    position: [2.8, 3.2, 24.5],
+    target: [0.0, 1.4, 12.2],
+    description: 'Main plaza steps, sliding glass doors, Doorman, curved reception desk, and backlit logo',
   },
   {
     id: 'conference',
     label: 'Conference Room',
     shortLabel: 'War Room',
-    position: [-8.2, 2.6, 2.4],
-    target: [-15.2, 1.75, 2.2],
-    description: 'Glass war room with live blueprint & completion pipeline display',
+    position: [-13.2, 3.2, 4.0],
+    target: [-23.5, 1.9, 3.3],
+    description: 'Large glass war room with live blueprint & completion pipeline display',
   },
   {
     id: 'lounge',
     label: 'Cafe & Gaming Lounge',
     shortLabel: 'Lounge',
-    position: [6.2, 5.8, 13.8],
-    target: [13.2, 1.15, 2.8],
-    description: 'Coffee bar, lunch tables, arcade cabinet, foosball, and TV sofa',
+    position: [11.5, 7.6, 17.5],
+    target: [21.5, 1.15, 2.5],
+    description: 'Sunlit coffee bar, lunch tables, dual arcade cabinets, foosball, and TV sofa',
   },
 ];
 
@@ -74,20 +95,20 @@ export const ROOM_PRESET_MAP = Object.fromEntries(
 
 /** Waypoints where idle / completed builders autonomously stroll to hang out */
 export const BREAK_WAYPOINTS: WalkWaypoint[] = [
-  // Coffee Bar
-  { id: 'coffee-1', zone: 'coffee', position: [12.3, 0, -2.5], facingY: Math.PI * 0.5, seated: false },
-  { id: 'coffee-2', zone: 'coffee', position: [12.4, 0, -1.2], facingY: Math.PI * 0.45, seated: false },
-  { id: 'coffee-3', zone: 'coffee', position: [13.6, 0, -3.5], facingY: 0, seated: false },
+  // Coffee Bar (East Wing)
+  { id: 'coffee-1', zone: 'coffee', position: [19.2, 0, -4.2], facingY: Math.PI * 0.5, seated: false },
+  { id: 'coffee-2', zone: 'coffee', position: [19.4, 0, -2.2], facingY: Math.PI * 0.5, seated: false },
+  { id: 'coffee-3', zone: 'coffee', position: [21.2, 0, -5.0], facingY: 0, seated: false },
   // Lunch Cafeteria
-  { id: 'lunch-1', zone: 'lunch', position: [12.3, 0, 1.4], facingY: Math.PI * 0.5, seated: true },
-  { id: 'lunch-2', zone: 'lunch', position: [14.4, 0, 1.4], facingY: -Math.PI * 0.5, seated: true },
-  { id: 'lunch-3', zone: 'lunch', position: [15.5, 0, -1.1], facingY: -Math.PI * 0.75, seated: true },
+  { id: 'lunch-1', zone: 'lunch', position: [19.0, 0, 1.6], facingY: Math.PI * 0.5, seated: true },
+  { id: 'lunch-2', zone: 'lunch', position: [21.6, 0, 1.6], facingY: -Math.PI * 0.5, seated: true },
+  { id: 'lunch-3', zone: 'lunch', position: [23.8, 0, -0.8], facingY: -Math.PI * 0.5, seated: true },
   // Gaming & Relaxation Lounge
-  { id: 'gaming-1', zone: 'gaming', position: [11.9, 0, 9.5], facingY: 0, seated: true },
-  { id: 'gaming-2', zone: 'gaming', position: [13.3, 0, 9.5], facingY: 0, seated: true },
-  { id: 'gaming-3', zone: 'gaming', position: [15.9, 0, 7.2], facingY: Math.PI * 0.5, seated: false }, // arcade
-  { id: 'gaming-4', zone: 'gaming', position: [12.5, 0, 6.2], facingY: Math.PI, seated: false }, // foosball
+  { id: 'gaming-1', zone: 'gaming', position: [20.4, 0, 13.8], facingY: 0, seated: true },
+  { id: 'gaming-2', zone: 'gaming', position: [22.2, 0, 13.8], facingY: 0, seated: true },
+  { id: 'gaming-3', zone: 'gaming', position: [25.6, 0, 10.6], facingY: Math.PI * 0.5, seated: false },
+  { id: 'gaming-4', zone: 'gaming', position: [20.8, 0, 9.2], facingY: Math.PI, seated: false },
 ];
 
-export const CONFERENCE_SCREEN_POS: [number, number, number] = [-17.68, 2.25, 2.2];
-export const SERVER_RACK_POS: [number, number, number] = [-15.8, 1.4, 11.4];
+export const CONFERENCE_SCREEN_POS: [number, number, number] = [-27.58, 2.5, 3.3];
+export const SERVER_RACK_POS: [number, number, number] = [-23.8, 1.4, 16.4];

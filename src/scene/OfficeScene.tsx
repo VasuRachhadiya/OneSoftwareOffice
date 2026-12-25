@@ -43,11 +43,11 @@ export const OfficeScene: React.FC = () => {
       <Canvas
         shadows={quality !== 'performance'}
         dpr={dpr}
-        camera={{ fov: 44, near: 0.2, far: 300, position: [15.5, 19.5, 25.5] }}
+        camera={{ fov: 44, near: 0.4, far: 420, position: [26, 27, 45] }}
         gl={{
           antialias: quality !== 'performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.06,
+          toneMappingExposure: 1.05,
           powerPreference: 'high-performance',
         }}
         onCreated={({ gl }) => {

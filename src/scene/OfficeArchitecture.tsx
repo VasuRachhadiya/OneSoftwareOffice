@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
-import { OFFICE_BOUNDS } from '../data/rooms';
+import { OFFICE_BOUNDS, POD_GRID } from '../data/rooms';
 import { useOfficeStore } from '../store/useOfficeStore';
 import type { LightingProfile } from '../utils/timeLighting';
 import {
@@ -22,15 +22,17 @@ interface OfficeArchitectureProps {
 }
 
 const PENDANT_POSITIONS: Array<[number, number, number]> = [
-  [-2.6, 4.0, -2.8],
-  [0.2, 4.0, -2.8],
-  [-1.2, 4.0, 1.7],
-  [-14.2, 4.0, -9.2],
-  [-13.8, 4.0, 2.2],
-  [8.0, 4.0, -9.7],
-  [0.0, 4.0, 8.6],
-  [13.8, 4.0, -1.8],
-  [13.0, 4.0, 8.6],
+  // Over all 8 connected desk pods (2 rows x 4 cols)
+  ...POD_GRID.rowCentersZ.flatMap((rz) =>
+    POD_GRID.colCentersX.map((cx) => [cx, 4.45, rz] as [number, number, number])
+  ),
+  // Executive Suite, Conference, HR, Lobby, Cafe & Gaming
+  [-22.2, 4.45, -13.0],
+  [-21.6, 4.45, 3.3],
+  [13.2, 4.45, -14.7],
+  [0.0, 4.45, 13.0],
+  [21.6, 4.45, -2.0],
+  [22.0, 4.45, 12.2],
 ];
 
 const GlassWall: React.FC<{
@@ -44,7 +46,7 @@ const GlassWall: React.FC<{
     <meshPhysicalMaterial
       color={tint}
       transparent
-      opacity={frosted ? 0.62 : 0.2}
+      opacity={frosted ? 0.62 : 0.18}
       roughness={frosted ? 0.68 : 0.08}
       metalness={0.05}
       depthWrite={false}
@@ -69,7 +71,7 @@ const WindowMullions: React.FC<{
   }
   const mid: [number, number, number] = [
     (start[0] + end[0]) / 2,
-    height - 0.09,
+    height - 0.1,
     (start[2] + end[2]) / 2,
   ];
   const length = Math.hypot(end[0] - start[0], end[2] - start[2]);
@@ -79,16 +81,16 @@ const WindowMullions: React.FC<{
     <group>
       {posts.map((p, idx) => (
         <mesh key={idx} position={p} castShadow>
-          <boxGeometry args={[0.11, height, 0.11]} />
+          <boxGeometry args={[0.13, height, 0.13]} />
           <meshStandardMaterial color="#1e293b" metalness={0.65} roughness={0.35} />
         </mesh>
       ))}
       <mesh position={mid} rotation={[0, rotY, 0]}>
-        <boxGeometry args={[length, 0.18, 0.15]} />
+        <boxGeometry args={[length, 0.2, 0.17]} />
         <meshStandardMaterial color="#1e293b" metalness={0.65} roughness={0.35} />
       </mesh>
-      <mesh position={[mid[0], 0.12, mid[2]]} rotation={[0, rotY, 0]}>
-        <boxGeometry args={[length, 0.24, 0.16]} />
+      <mesh position={[mid[0], 0.11, mid[2]]} rotation={[0, rotY, 0]}>
+        <boxGeometry args={[length, 0.22, 0.18]} />
         <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.4} />
       </mesh>
     </group>
@@ -105,7 +107,12 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
   const pendantMeshRef = useRef<THREE.InstancedMesh>(null);
   const rodMeshRef = useRef<THREE.InstancedMesh>(null);
 
-  const woodTex = useMemo(() => getWoodFloorTexture(), []);
+  const woodTex = useMemo(() => {
+    const t = getWoodFloorTexture().clone();
+    t.repeat.set(14, 9);
+    t.needsUpdate = true;
+    return t;
+  }, []);
   const concreteTex = useMemo(() => getConcreteFloorTexture(), []);
   const tileTex = useMemo(() => getTileFloorTexture(), []);
   const slatTex = useMemo(() => getWoodSlatTexture(), []);
@@ -136,7 +143,6 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
     return () => window.clearInterval(id);
   }, [clockCtx, clockTex]);
 
-  // Populate instanced overhead pendant lights & rods
   useEffect(() => {
     const dummy = new THREE.Object3D();
     if (pendantMeshRef.current) {
@@ -150,7 +156,7 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
     }
     if (rodMeshRef.current) {
       PENDANT_POSITIONS.forEach(([x, y, z], i) => {
-        dummy.position.set(x, y + 0.55, z);
+        dummy.position.set(x, y + 0.65, z);
         dummy.updateMatrix();
         rodMeshRef.current!.setMatrixAt(i, dummy.matrix);
       });
@@ -158,111 +164,126 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
     }
   }, []);
 
-  // Smoothly animate glass entrance doors
   useFrame((_, delta) => {
-    const targetOffset = doorOpen ? 1.55 : 0;
+    const targetOffset = doorOpen ? 2.15 : 0;
     const step = Math.min(1, delta * 5.2);
     if (leftDoorRef.current) {
       leftDoorRef.current.position.x = THREE.MathUtils.lerp(
         leftDoorRef.current.position.x,
-        -0.95 - targetOffset,
+        -1.35 - targetOffset,
         step
       );
     }
     if (rightDoorRef.current) {
       rightDoorRef.current.position.x = THREE.MathUtils.lerp(
         rightDoorRef.current.position.x,
-        0.95 + targetOffset,
+        1.35 + targetOffset,
         step
       );
     }
   });
 
   const H = OFFICE_BOUNDS.wallHeight;
+  const W = OFFICE_BOUNDS.width; // 56
+  const D = OFFICE_BOUNDS.depth; // 38
 
   return (
     <group>
-      {/* ---- FLOORING ZONES ---- */}
-      {/* Main warm oak floor across whole building */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[OFFICE_BOUNDS.width, OFFICE_BOUNDS.depth]} />
+      {/* ---- SOLID ARCHITECTURAL FOUNDATION SLAB (Strictly below y=0 — ZERO z-fighting!) ---- */}
+      <mesh position={[0, -0.22, 0]} receiveShadow castShadow>
+        <boxGeometry args={[W + 0.8, 0.4, D + 0.8]} />
+        <meshStandardMaterial color="#334155" roughness={0.62} />
+      </mesh>
+      {/* Sleek recessed architectural reveal trim around slab perimeter */}
+      <mesh position={[0, -0.06, 0]}>
+        <boxGeometry args={[W + 0.3, 0.08, D + 0.3]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.55} />
+      </mesh>
+
+      {/* ---- FLOORING ZONES (Clear elevation steps, solid thin surfaces, zero coplanar overlaps) ---- */}
+      {/* Main warm oak floor across whole building (top surface = y: 0.000) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0, 0]} receiveShadow>
+        <planeGeometry args={[W, D]} />
         <meshStandardMaterial map={woodTex} roughness={0.62} metalness={0.04} />
       </mesh>
-      {/* Polished concrete zone under Reception Lobby & walkways */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 9.6]} receiveShadow>
-        <planeGeometry args={[14.5, 6.8]} />
-        <meshStandardMaterial map={concreteTex} roughness={0.48} metalness={0.06} />
+
+      {/* Workstation Grand Atrium subtle architectural carpet/tile mat under all 8 pods */}
+      <mesh position={[0, 0.008, -0.8]} receiveShadow>
+        <boxGeometry args={[26.2, 0.016, 15.6]} />
+        <meshStandardMaterial color="#d5dae2" roughness={0.94} />
       </mesh>
-      {/* Polished concrete zone in Mini Server Room */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-15.4, 0.008, 10.6]} receiveShadow>
-        <planeGeometry args={[5.2, 4.8]} />
-        <meshStandardMaterial color="#334155" roughness={0.45} metalness={0.18} />
-      </mesh>
-      {/* Ceramic tiled floor for Washroom Zone (rear North-East corner) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[14.8, 0.008, -10.5]} receiveShadow>
-        <planeGeometry args={[6.4, 5.0]} />
-        <meshStandardMaterial map={tileTex} roughness={0.4} metalness={0.08} />
+      {/* Wayfinding boulevard guide strips along the central walking aisle */}
+      <mesh position={[0, 0.019, -0.8]}>
+        <boxGeometry args={[25.8, 0.004, 0.14]} />
+        <meshStandardMaterial color="#94a3b8" roughness={0.85} />
       </mesh>
 
-      {/* Outer perimeter floor curb */}
-      <mesh position={[0, -0.05, 0]}>
-        <boxGeometry args={[OFFICE_BOUNDS.width + 0.5, 0.1, OFFICE_BOUNDS.depth + 0.5]} />
-        <meshStandardMaterial color="#334155" roughness={0.65} />
+      {/* Polished concrete Reception Lobby floor (Z: +10.0 to +19.0) */}
+      <mesh position={[0, 0.01, 14.5]} receiveShadow>
+        <boxGeometry args={[18.8, 0.02, 8.9]} />
+        <meshStandardMaterial map={concreteTex} roughness={0.46} metalness={0.06} />
       </mesh>
 
-      {/* ---- EXTERIOR WALLS & PANORAMIC GLASS ---- */}
-      {/* North solid gallery wall (behind Boss office, Open floor art/clock, HR Cabin, Washrooms) */}
-      <mesh position={[-3.0, H / 2, -13]} receiveShadow castShadow>
-        <boxGeometry args={[29.8, H, 0.24]} />
+      {/* Mini Server Room anti-static floor (X: -28..-19.5, Z: +11.2..+19) */}
+      <mesh position={[-23.75, 0.012, 15.1]} receiveShadow>
+        <boxGeometry args={[8.4, 0.024, 7.7]} />
+        <meshStandardMaterial color="#273244" roughness={0.42} metalness={0.22} />
+      </mesh>
+
+      {/* Washroom ceramic tiled floor (rear North-East: X: +19..+28, Z: -19..-11.2) */}
+      <mesh position={[23.5, 0.012, -15.1]} receiveShadow>
+        <boxGeometry args={[8.9, 0.024, 7.7]} />
+        <meshStandardMaterial map={tileTex} roughness={0.38} metalness={0.08} />
+      </mesh>
+
+      {/* ---- EXTERIOR WALLS & PANORAMIC FLOOR-TO-CEILING GLASS ---- */}
+      {/* North solid gallery wall */}
+      <mesh position={[0, H / 2, -19]} receiveShadow castShadow>
+        <boxGeometry args={[W, H, 0.28]} />
         <meshStandardMaterial color="#f5f3ef" roughness={0.85} />
       </mesh>
-      {/* Upper East North glass bay next to washrooms / corner */}
-      <mesh position={[14.8, H / 2, -13]} receiveShadow castShadow>
-        <boxGeometry args={[6.4, H, 0.24]} />
-        <meshStandardMaterial color="#e9eef2" roughness={0.8} />
-      </mesh>
-
-      {/* Acoustic wood-slat accent panel on main North Gallery wall */}
-      <mesh position={[-1.5, H / 2, -12.83]}>
-        <boxGeometry args={[12.5, H - 0.15, 0.09]} />
+      {/* Acoustic wooden slat feature wall behind Clock, Minecraft Painting & Kanban */}
+      <mesh position={[-2.5, H / 2, -18.8]}>
+        <boxGeometry args={[18.5, H - 0.16, 0.1]} />
         <meshStandardMaterial map={slatTex} roughness={0.72} />
       </mesh>
 
-      {/* EAST panoramic floor-to-ceiling glass wall */}
-      <GlassWall position={[18, H / 2, 0]} size={[0.08, H, 26]} tint={lighting.windowTint} />
-      <WindowMullions start={[18, 0, -13]} end={[18, 0, 13]} height={H} bays={7} />
+      {/* EAST panoramic glass wall */}
+      <GlassWall position={[28, H / 2, 0]} size={[0.08, H, D]} tint={lighting.windowTint} />
+      <WindowMullions start={[28, 0, -19]} end={[28, 0, 19]} height={H} bays={10} />
 
-      {/* WEST panoramic floor-to-ceiling glass wall (Boss Office, Conference Room, Server Room) */}
-      <GlassWall position={[-18, H / 2, 0]} size={[0.08, H, 26]} tint={lighting.windowTint} />
-      <WindowMullions start={[-18, 0, -13]} end={[-18, 0, 13]} height={H} bays={7} />
+      {/* WEST panoramic glass wall */}
+      <GlassWall position={[-28, H / 2, 0]} size={[0.08, H, D]} tint={lighting.windowTint} />
+      <WindowMullions start={[-28, 0, -19]} end={[-28, 0, 19]} height={H} bays={10} />
 
-      {/* Conference Room solid backing panel behind big live display */}
-      <mesh position={[-17.78, 2.25, 2.2]} castShadow>
-        <boxGeometry args={[0.14, 3.1, 5.4]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.7} />
+      {/* Solid backing behind Conference Room live wall display */}
+      <mesh position={[-27.8, 2.5, 3.3]} castShadow>
+        <boxGeometry args={[0.16, 3.7, 7.4]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.68} />
       </mesh>
 
-      {/* SOUTH panoramic glass wall — split around main sliding glass entrance doors (X: -1.9 to +1.9) */}
-      <GlassWall position={[-9.95, H / 2, 13]} size={[16.1, H, 0.08]} tint={lighting.windowTint} />
-      <WindowMullions start={[-18, 0, 13]} end={[-1.9, 0, 13]} height={H} bays={4} />
-      <GlassWall position={[9.95, H / 2, 13]} size={[16.1, H, 0.08]} tint={lighting.windowTint} />
-      <WindowMullions start={[1.9, 0, 13]} end={[18, 0, 13]} height={H} bays={4} />
+      {/* SOUTH panoramic glass wall — split around wide main sliding entrance doors (-2.7 to +2.7) */}
+      <GlassWall position={[-15.35, H / 2, 19]} size={[25.3, H, 0.08]} tint={lighting.windowTint} />
+      <WindowMullions start={[-28, 0, 19]} end={[-2.7, 0, 19]} height={H} bays={6} />
+      <GlassWall position={[15.35, H / 2, 19]} size={[25.3, H, 0.08]} tint={lighting.windowTint} />
+      <WindowMullions start={[2.7, 0, 19]} end={[28, 0, 19]} height={H} bays={6} />
 
-      {/* Main Entrance Transom & Interactive Sliding Glass Doors */}
-      <mesh position={[0, 3.7, 13]} castShadow>
-        <boxGeometry args={[4.1, 1.8, 0.16]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.45} metalness={0.5} />
+      {/* Entrance architectural canopy overhang outside South doors */}
+      <mesh position={[0, 3.85, 20.6]} castShadow>
+        <boxGeometry args={[9.6, 0.28, 3.4]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.45} roughness={0.38} />
       </mesh>
-      <Text
-        position={[0, 3.7, 13.1]}
-        fontSize={0.34}
-        color="#38bdf8"
-        anchorX="center"
-        anchorY="middle"
-      >
+      <mesh position={[-4.4, 1.9, 21.8]} castShadow><boxGeometry args={[0.22, 3.8, 0.22]} /><meshStandardMaterial color="#334155" /></mesh>
+      <mesh position={[4.4, 1.9, 21.8]} castShadow><boxGeometry args={[0.22, 3.8, 0.22]} /><meshStandardMaterial color="#334155" /></mesh>
+
+      {/* Entrance Transom Sign & Sliding Glass Doors */}
+      <mesh position={[0, 4.15, 19]} castShadow>
+        <boxGeometry args={[5.7, 2.05, 0.2]} />
+        <meshStandardMaterial color="#0f172a" roughness={0.45} metalness={0.5} />
+      </mesh>
+      <Text position={[0, 4.15, 19.12]} fontSize={0.46} color="#38bdf8" anchorX="center" anchorY="middle">
         OneSoftwareOffice
       </Text>
-      {/* Left & right animated sliding glass door panels */}
       <group
         onClick={(e) => {
           e.stopPropagation();
@@ -270,165 +291,149 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
           setOpenDoorman(true);
         }}
       >
-        <mesh ref={leftDoorRef} position={[-0.95, 1.4, 13]}>
-          <boxGeometry args={[1.82, 2.75, 0.07]} />
-          <meshPhysicalMaterial
-            color="#e0f2fe"
-            transparent
-            opacity={0.42}
-            roughness={0.1}
-            metalness={0.2}
-          />
+        <mesh ref={leftDoorRef} position={[-1.35, 1.55, 19]}>
+          <boxGeometry args={[2.6, 3.05, 0.08]} />
+          <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.4} roughness={0.1} metalness={0.2} />
         </mesh>
-        <mesh ref={rightDoorRef} position={[0.95, 1.4, 13]}>
-          <boxGeometry args={[1.82, 2.75, 0.07]} />
-          <meshPhysicalMaterial
-            color="#e0f2fe"
-            transparent
-            opacity={0.42}
-            roughness={0.1}
-            metalness={0.2}
-          />
+        <mesh ref={rightDoorRef} position={[1.35, 1.55, 19]}>
+          <boxGeometry args={[2.6, 3.05, 0.08]} />
+          <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.4} roughness={0.1} metalness={0.2} />
         </mesh>
       </group>
-      {/* Door side posts */}
-      <mesh position={[-1.9, 1.45, 13]}><boxGeometry args={[0.14, 2.9, 0.2]} /><meshStandardMaterial color="#0f172a" /></mesh>
-      <mesh position={[1.9, 1.45, 13]}><boxGeometry args={[0.14, 2.9, 0.2]} /><meshStandardMaterial color="#0f172a" /></mesh>
+      <mesh position={[-2.7, 1.6, 19]}><boxGeometry args={[0.16, 3.2, 0.24]} /><meshStandardMaterial color="#0f172a" /></mesh>
+      <mesh position={[2.7, 1.6, 19]}><boxGeometry args={[0.16, 3.2, 0.24]} /><meshStandardMaterial color="#0f172a" /></mesh>
 
-      {/* ---- INTERIOR ROOM PARTITIONS ---- */}
-      {/* 1. Boss's Personal Office (X: -18..-10.5, Z: -13..-5.0) */}
-      <GlassWall position={[-14.25, 1.65, -5.0]} size={[7.5, 3.3, 0.08]} />
-      <WindowMullions start={[-18, 0, -5.0]} end={[-10.5, 0, -5.0]} height={3.3} bays={3} />
-      <GlassWall position={[-10.5, 1.65, -9.9]} size={[0.08, 3.3, 6.2]} />
-      <WindowMullions start={[-10.5, 0, -13]} end={[-10.5, 0, -6.8]} height={3.3} bays={2} />
-      <Text position={[-14.25, 3.55, -4.92]} fontSize={0.2} color="#334155" anchorX="center">
+      {/* ---- INTERIOR GLASS ROOM PARTITIONS ---- */}
+      {/* 1. Boss Executive Suite (X: -28..-16.5, Z: -19..-7.0) */}
+      <GlassWall position={[-22.25, 1.8, -7.0]} size={[11.5, 3.6, 0.08]} />
+      <WindowMullions start={[-28, 0, -7.0]} end={[-16.5, 0, -7.0]} height={3.6} bays={4} />
+      <GlassWall position={[-16.5, 1.8, -14.2]} size={[0.08, 3.6, 9.6]} />
+      <WindowMullions start={[-16.5, 0, -19]} end={[-16.5, 0, -9.4]} height={3.6} bays={3} />
+      <Text position={[-22.25, 3.9, -6.92]} fontSize={0.26} color="#334155" anchorX="center">
         EXECUTIVE SUITE • CEO
       </Text>
 
-      {/* 2. Conference / War Room (X: -18..-9.5, Z: -1.8..+6.4) */}
-      <GlassWall position={[-13.75, 1.65, -1.8]} size={[8.5, 3.3, 0.08]} />
-      <WindowMullions start={[-18, 0, -1.8]} end={[-9.5, 0, -1.8]} height={3.3} bays={3} />
-      <GlassWall position={[-13.75, 1.65, 6.4]} size={[8.5, 3.3, 0.08]} />
-      <WindowMullions start={[-18, 0, 6.4]} end={[-9.5, 0, 6.4]} height={3.3} bays={3} />
-      <GlassWall position={[-9.5, 1.65, -0.3]} size={[0.08, 3.3, 3.0]} />
-      <GlassWall position={[-9.5, 1.65, 4.6]} size={[0.08, 3.3, 3.6]} />
-      <mesh position={[-9.5, 3.22, 2.0]}><boxGeometry args={[0.12, 0.16, 8.2]} /><meshStandardMaterial color="#1e293b" /></mesh>
-      <Text position={[-9.4, 3.55, 2.2]} rotation={[0, Math.PI / 2, 0]} fontSize={0.2} color="#334155" anchorX="center">
+      {/* 2. Conference / War Room (X: -28..-15.5, Z: -2.8..+9.5) */}
+      <GlassWall position={[-21.75, 1.8, -2.8]} size={[12.5, 3.6, 0.08]} />
+      <WindowMullions start={[-28, 0, -2.8]} end={[-15.5, 0, -2.8]} height={3.6} bays={4} />
+      <GlassWall position={[-21.75, 1.8, 9.5]} size={[12.5, 3.6, 0.08]} />
+      <WindowMullions start={[-28, 0, 9.5]} end={[-15.5, 0, 9.5]} height={3.6} bays={4} />
+      <GlassWall position={[-15.5, 1.8, -0.4]} size={[0.08, 3.6, 4.8]} />
+      <GlassWall position={[-15.5, 1.8, 6.8]} size={[0.08, 3.6, 5.4]} />
+      <mesh position={[-15.5, 3.5, 3.3]}><boxGeometry args={[0.14, 0.18, 12.2]} /><meshStandardMaterial color="#1e293b" /></mesh>
+      <Text position={[-15.38, 3.9, 3.3]} rotation={[0, Math.PI / 2, 0]} fontSize={0.26} color="#334155" anchorX="center">
         CONFERENCE • WAR ROOM
       </Text>
 
-      {/* 3. Mini Server Room Corner (X: -18..-12.8, Z: +8.2..+13) */}
-      <GlassWall position={[-15.4, 1.65, 8.2]} size={[5.2, 3.3, 0.08]} tint="#a5f3fc" />
-      <GlassWall position={[-12.8, 1.65, 10.6]} size={[0.08, 3.3, 4.8]} tint="#a5f3fc" />
-      <WindowMullions start={[-12.8, 0, 8.2]} end={[-12.8, 0, 13]} height={3.3} bays={2} />
-      <Text position={[-12.7, 3.5, 10.6]} rotation={[0, Math.PI / 2, 0]} fontSize={0.18} color="#0284c7" anchorX="center">
+      {/* 3. Mini Server Room Corner (X: -28..-19.5, Z: +11.2..+19) */}
+      <GlassWall position={[-23.75, 1.8, 11.2]} size={[8.5, 3.6, 0.08]} tint="#a5f3fc" />
+      <GlassWall position={[-19.5, 1.8, 15.1]} size={[0.08, 3.6, 7.8]} tint="#a5f3fc" />
+      <WindowMullions start={[-19.5, 0, 11.2]} end={[-19.5, 0, 19]} height={3.6} bays={3} />
+      <Text position={[-19.38, 3.85, 15.1]} rotation={[0, Math.PI / 2, 0]} fontSize={0.22} color="#0284c7" anchorX="center">
         SERVER & API CORE
       </Text>
 
-      {/* 4. HR & Manager Cabin (X: +4.8..+11.2, Z: -13..-6.8) */}
-      <mesh position={[4.8, 1.65, -11.4]}><boxGeometry args={[0.14, 3.3, 3.2]} /><meshStandardMaterial color="#c69767" roughness={0.65} /></mesh>
-      <GlassWall position={[4.8, 1.65, -8.3]} size={[0.08, 3.3, 3.0]} />
-      <GlassWall position={[7.0, 1.65, -6.8]} size={[4.4, 3.3, 0.08]} />
-      <WindowMullions start={[4.8, 0, -6.8]} end={[9.2, 0, -6.8]} height={3.3} bays={2} />
-      <mesh position={[11.2, 1.65, -9.9]}><boxGeometry args={[0.18, 3.3, 6.2]} /><meshStandardMaterial color="#e7e5e4" roughness={0.75} /></mesh>
-      <Text position={[7.4, 3.55, -6.72]} fontSize={0.2} color="#6b21a8" anchorX="center">
+      {/* 4. HR & Manager Cabin (X: +8.5..+18.0, Z: -19..-10.5) */}
+      <mesh position={[8.5, 1.8, -16.8]}><boxGeometry args={[0.16, 3.6, 4.4]} /><meshStandardMaterial color="#c69767" roughness={0.65} /></mesh>
+      <GlassWall position={[8.5, 1.8, -12.6]} size={[0.08, 3.6, 4.2]} />
+      <GlassWall position={[11.6, 1.8, -10.5]} size={[6.2, 3.6, 0.08]} />
+      <WindowMullions start={[8.5, 0, -10.5]} end={[14.7, 0, -10.5]} height={3.6} bays={2} />
+      <mesh position={[18.0, 1.8, -14.75]}><boxGeometry args={[0.2, 3.6, 8.5]} /><meshStandardMaterial color="#e7e5e4" roughness={0.75} /></mesh>
+      <Text position={[13.0, 3.85, -10.42]} fontSize={0.24} color="#6b21a8" anchorX="center">
         HR & PROJECT MANAGER
       </Text>
 
-      {/* 5. Washroom Zone (Rear North-East: X: +11.6..+18, Z: -13..-8.0) */}
-      <mesh position={[14.8, 1.65, -8.0]}><boxGeometry args={[6.4, 3.3, 0.18]} /><meshStandardMaterial color="#f1f5f9" roughness={0.7} /></mesh>
-      {/* Frosted glass Men's & Women's restroom doors */}
-      <GlassWall position={[13.2, 1.25, -7.88]} size={[1.1, 2.4, 0.08]} tint="#cbd5e1" frosted />
-      <GlassWall position={[16.2, 1.25, -7.88]} size={[1.1, 2.4, 0.08]} tint="#cbd5e1" frosted />
-      <mesh position={[13.2, 2.68, -7.87]}><boxGeometry args={[1.15, 0.36, 0.06]} /><meshStandardMaterial color="#0f172a" /></mesh>
-      <mesh position={[16.2, 2.68, -7.87]}><boxGeometry args={[1.15, 0.36, 0.06]} /><meshStandardMaterial color="#0f172a" /></mesh>
-      <Text position={[13.2, 2.68, -7.82]} fontSize={0.14} color="#38bdf8" anchorX="center" anchorY="middle">
+      {/* 5. Washroom Zone (Rear North-East: X: +19..+28, Z: -19..-11.2) */}
+      <mesh position={[23.5, 1.8, -11.2]}><boxGeometry args={[9.0, 3.6, 0.2]} /><meshStandardMaterial color="#f1f5f9" roughness={0.7} /></mesh>
+      <GlassWall position={[21.4, 1.35, -11.06]} size={[1.3, 2.6, 0.08]} tint="#cbd5e1" frosted />
+      <GlassWall position={[25.6, 1.35, -11.06]} size={[1.3, 2.6, 0.08]} tint="#cbd5e1" frosted />
+      <mesh position={[21.4, 2.9, -11.05]}><boxGeometry args={[1.4, 0.4, 0.06]} /><meshStandardMaterial color="#0f172a" /></mesh>
+      <mesh position={[25.6, 2.9, -11.05]}><boxGeometry args={[1.4, 0.4, 0.06]} /><meshStandardMaterial color="#0f172a" /></mesh>
+      <Text position={[21.4, 2.9, -10.99]} fontSize={0.18} color="#38bdf8" anchorX="center" anchorY="middle">
         MEN
       </Text>
-      <Text position={[16.2, 2.68, -7.82]} fontSize={0.14} color="#f472b6" anchorX="center" anchorY="middle">
+      <Text position={[25.6, 2.9, -10.99]} fontSize={0.18} color="#f472b6" anchorX="center" anchorY="middle">
         WOMEN
       </Text>
-      <Text position={[14.7, 3.48, -7.86]} fontSize={0.18} color="#475569" anchorX="center">
+      <Text position={[23.5, 3.82, -11.02]} fontSize={0.22} color="#475569" anchorX="center">
         RESTROOMS
       </Text>
 
       {/* 6. Reception Feature Partition Wall with Backlit "OneSoftwareOffice" Logo */}
-      <mesh position={[0, 1.45, 6.25]} castShadow receiveShadow>
-        <boxGeometry args={[5.4, 2.9, 0.2]} />
+      <mesh position={[0, 1.65, 10.0]} castShadow receiveShadow>
+        <boxGeometry args={[8.4, 3.3, 0.24]} />
         <meshStandardMaterial map={slatTex} roughness={0.68} />
       </mesh>
-      {/* Backlit Logo facing South toward entrance */}
-      <mesh position={[0, 1.85, 6.38]}>
-        <planeGeometry args={[4.4, 1.1]} />
+      <mesh position={[0, 2.1, 10.16]}>
+        <planeGeometry args={[6.4, 1.6]} />
         <meshStandardMaterial
           map={brandLogoTex}
           emissive="#38bdf8"
           emissiveMap={brandLogoTex}
-          emissiveIntensity={0.42}
-          roughness={0.35}
+          emissiveIntensity={0.45}
+          roughness={0.32}
         />
       </mesh>
 
       {/* ---- REAL-TIME DIGITAL LED CLOCK + WALL ART ---- */}
-      {/* Prominent LED Digital Wall Clock on North acoustic slat wall */}
-      <group position={[-0.8, 3.55, -12.74]}>
+      <group position={[-2.5, 3.9, -18.7]}>
         <mesh castShadow>
-          <boxGeometry args={[3.4, 1.15, 0.14]} />
+          <boxGeometry args={[4.6, 1.55, 0.16]} />
           <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.4} />
         </mesh>
-        <mesh position={[0, 0, 0.08]}>
-          <planeGeometry args={[3.2, 1.0]} />
+        <mesh position={[0, 0, 0.09]}>
+          <planeGeometry args={[4.35, 1.38]} />
           <meshStandardMaterial
             map={clockTex}
             emissive="#38bdf8"
             emissiveMap={clockTex}
-            emissiveIntensity={0.75}
+            emissiveIntensity={0.8}
             roughness={0.2}
           />
         </mesh>
       </group>
 
       {/* Prominent Minecraft-Inspired Voxel Landscape Painting */}
-      <group position={[-5.1, 2.25, -12.74]}>
+      <group position={[-8.6, 2.45, -18.7]}>
         <mesh castShadow>
-          <boxGeometry args={[3.55, 2.28, 0.11]} />
+          <boxGeometry args={[5.0, 3.2, 0.12]} />
           <meshStandardMaterial color="#3b2618" roughness={0.55} />
         </mesh>
-        <mesh position={[0, 0, 0.065]}>
-          <planeGeometry args={[3.3, 2.04]} />
+        <mesh position={[0, 0, 0.075]}>
+          <planeGeometry args={[4.68, 2.9]} />
           <meshStandardMaterial map={minecraftTex} roughness={0.45} />
         </mesh>
       </group>
 
       {/* Glass Kanban Whiteboard covered in colorful sticky notes */}
-      <group position={[2.35, 2.1, -12.74]}>
+      <group position={[3.6, 2.3, -18.7]}>
         <mesh castShadow>
-          <boxGeometry args={[3.35, 1.9, 0.08]} />
+          <boxGeometry args={[4.8, 2.6, 0.09]} />
           <meshStandardMaterial color="#cbd5e1" metalness={0.35} roughness={0.3} />
         </mesh>
-        <mesh position={[0, 0, 0.05]}>
-          <planeGeometry args={[3.2, 1.75]} />
+        <mesh position={[0, 0, 0.06]}>
+          <planeGeometry args={[4.6, 2.4]} />
           <meshStandardMaterial map={kanbanTex} roughness={0.22} />
         </mesh>
       </group>
 
-      {/* Company Values Poster & Modern Tech Prints */}
-      <group position={[-8.85, 2.2, -12.82]}>
-        <mesh><boxGeometry args={[1.38, 1.82, 0.06]} /><meshStandardMaterial color="#18181b" /></mesh>
-        <mesh position={[0, 0, 0.04]}><planeGeometry args={[1.24, 1.66]} /><meshStandardMaterial map={valuesTex} /></mesh>
+      {/* Tech prints & company values posters */}
+      <group position={[-14.2, 2.5, -18.78]}>
+        <mesh><boxGeometry args={[1.85, 2.45, 0.06]} /><meshStandardMaterial color="#18181b" /></mesh>
+        <mesh position={[0, 0, 0.04]}><planeGeometry args={[1.68, 2.24]} /><meshStandardMaterial map={valuesTex} /></mesh>
       </group>
-      <group position={[-13.0, 2.3, -12.82]}>
-        <mesh><boxGeometry args={[1.38, 1.82, 0.06]} /><meshStandardMaterial color="#3b2618" /></mesh>
-        <mesh position={[0, 0, 0.04]}><planeGeometry args={[1.24, 1.66]} /><meshStandardMaterial map={bauhausTex} /></mesh>
+      <group position={[-22.2, 2.55, -18.78]}>
+        <mesh><boxGeometry args={[1.85, 2.45, 0.06]} /><meshStandardMaterial color="#3b2618" /></mesh>
+        <mesh position={[0, 0, 0.04]}><planeGeometry args={[1.68, 2.24]} /><meshStandardMaterial map={bauhausTex} /></mesh>
       </group>
-      <group position={[11.08, 2.2, -9.8]} rotation={[0, -Math.PI / 2, 0]}>
-        <mesh><boxGeometry args={[1.38, 1.82, 0.06]} /><meshStandardMaterial color="#18181b" /></mesh>
-        <mesh position={[0, 0, 0.04]}><planeGeometry args={[1.24, 1.66]} /><meshStandardMaterial map={codePrintTex} /></mesh>
+      <group position={[17.85, 2.5, -14.7]} rotation={[0, -Math.PI / 2, 0]}>
+        <mesh><boxGeometry args={[1.85, 2.45, 0.06]} /><meshStandardMaterial color="#18181b" /></mesh>
+        <mesh position={[0, 0, 0.04]}><planeGeometry args={[1.68, 2.24]} /><meshStandardMaterial map={codePrintTex} /></mesh>
       </group>
 
       {/* ---- INSTANCED OVERHEAD PENDANT LIGHTS ---- */}
       <instancedMesh ref={pendantMeshRef} args={[undefined, undefined, PENDANT_POSITIONS.length]}>
-        <cylinderGeometry args={[0.36, 0.44, 0.22, 16]} />
+        <cylinderGeometry args={[0.42, 0.52, 0.24, 16]} />
         <meshStandardMaterial
           color="#fff7ed"
           emissive="#ffedd5"
@@ -437,16 +442,18 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
         />
       </instancedMesh>
       <instancedMesh ref={rodMeshRef} args={[undefined, undefined, PENDANT_POSITIONS.length]}>
-        <cylinderGeometry args={[0.02, 0.02, 1.1, 6]} />
+        <cylinderGeometry args={[0.024, 0.024, 1.3, 6]} />
         <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.4} />
       </instancedMesh>
-      {/* Subtle warm interior fill lights active mainly in Golden Hour / Evening */}
+
+      {/* Evening/Golden interior illumination */}
       {lighting.pendantLightIntensity > 0.35 && (
         <>
-          <pointLight position={[-1.0, 3.6, -0.5]} intensity={lighting.pendantLightIntensity * 6} distance={18} color="#ffe8c2" />
-          <pointLight position={[-14.2, 3.6, -9.2]} intensity={lighting.pendantLightIntensity * 4} distance={12} color="#ffe8c2" />
-          <pointLight position={[13.2, 3.6, 4.0]} intensity={lighting.pendantLightIntensity * 5} distance={14} color="#ffedd5" />
-          <pointLight position={[0.0, 3.6, 8.8]} intensity={lighting.pendantLightIntensity * 4} distance={12} color="#e0f2fe" />
+          <pointLight position={[-6.0, 4.0, -0.8]} intensity={lighting.pendantLightIntensity * 9} distance={26} color="#ffe8c2" />
+          <pointLight position={[6.0, 4.0, -0.8]} intensity={lighting.pendantLightIntensity * 9} distance={26} color="#ffe8c2" />
+          <pointLight position={[-22.2, 4.0, -13.0]} intensity={lighting.pendantLightIntensity * 5} distance={16} color="#ffe8c2" />
+          <pointLight position={[21.8, 4.0, 5.0]} intensity={lighting.pendantLightIntensity * 6} distance={20} color="#ffedd5" />
+          <pointLight position={[0.0, 4.0, 13.0]} intensity={lighting.pendantLightIntensity * 5} distance={16} color="#e0f2fe" />
         </>
       )}
     </group>

@@ -51,8 +51,8 @@ export const CameraController: React.FC = () => {
       enablePan
       screenSpacePanning={false}
       enableZoom
-      minDistance={1.4}
-      maxDistance={52}
+      minDistance={1.6}
+      maxDistance={88}
       minPolarAngle={0.14}
       maxPolarAngle={Math.PI * 0.485}
       mouseButtons={{
