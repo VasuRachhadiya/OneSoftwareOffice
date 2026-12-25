@@ -6,6 +6,7 @@ import { getLightingProfile } from '../utils/timeLighting';
 import { CameraController } from './CameraController';
 import { DataPulses } from './DataPulses';
 import { EmployeesLayer } from './EmployeesLayer';
+import { LivingOfficeController } from './LivingOfficeController';
 import { OfficeArchitecture } from './OfficeArchitecture';
 import { OfficeEnvironment } from './OfficeEnvironment';
 import { OfficeFurniture } from './OfficeFurniture';
@@ -61,6 +62,7 @@ export const OfficeScene: React.FC = () => {
         <OfficeArchitecture lighting={lighting} />
         <OfficeFurniture />
         <EmployeesLayer />
+        <LivingOfficeController />
         <DataPulses />
         <CameraController />
       </Canvas>

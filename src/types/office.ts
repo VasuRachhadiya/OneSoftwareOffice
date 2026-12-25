@@ -24,7 +24,7 @@ export type EmployeeStatus = 'idle' | 'working' | 'waiting' | 'done';
 
 export type FacialExpression = 'focused' | 'happy' | 'thinking' | 'celebrating' | 'relaxed';
 
-export type HairStyle = 'bun' | 'ponytail' | 'fade' | 'curly' | 'parted' | 'spiky' | 'bob';
+export type HairStyle = 'bun' | 'ponytail' | 'fade' | 'curly' | 'parted' | 'spiky' | 'bob' | 'executive';
 
 export type OutfitType =
   | 'hoodie'
@@ -41,7 +41,18 @@ export type ShoeStyle = 'sneakers' | 'loafers' | 'formal' | 'boots';
 
 export type AccessoryType = 'glasses' | 'headphones' | 'lanyard' | 'watch' | 'cap' | 'badge';
 
-export type ActivityZone = 'desk' | 'coffee' | 'lunch' | 'gaming' | 'reception' | 'door' | 'hr' | 'manager' | 'boss';
+export type ActivityZone =
+  | 'desk'
+  | 'coffee'
+  | 'lunch'
+  | 'gaming'
+  | 'restroom'
+  | 'patio'
+  | 'reception'
+  | 'door'
+  | 'hr'
+  | 'manager'
+  | 'boss';
 
 export interface EmployeeAppearance {
   skinTone: string;

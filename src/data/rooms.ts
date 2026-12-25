@@ -93,9 +93,9 @@ export const ROOM_PRESET_MAP = Object.fromEntries(
   ROOM_PRESETS.map((p) => [p.id, p])
 ) as Record<RoomPreset['id'], RoomPreset>;
 
-/** Waypoints where idle / completed builders autonomously stroll to hang out */
+/** Waypoints where idle / completed builders autonomously explore: coffee, lunch, gaming, restroom, and coastal patio! */
 export const BREAK_WAYPOINTS: WalkWaypoint[] = [
-  // Coffee Bar (screened cleanly behind privacy wall, South of restroom corridor!)
+  // Coffee Bar (screened cleanly behind privacy wall, South of restroom corridor)
   { id: 'coffee-1', zone: 'coffee', position: [21.0, 0, -2.5], facingY: Math.PI, seated: false },
   { id: 'coffee-2', zone: 'coffee', position: [22.8, 0, -2.5], facingY: Math.PI, seated: false },
   { id: 'coffee-3', zone: 'coffee', position: [24.6, 0, -2.5], facingY: Math.PI, seated: false },
@@ -103,11 +103,17 @@ export const BREAK_WAYPOINTS: WalkWaypoint[] = [
   { id: 'lunch-1', zone: 'lunch', position: [19.0, 0, 1.4], facingY: Math.PI * 0.5, seated: true },
   { id: 'lunch-2', zone: 'lunch', position: [21.6, 0, 1.4], facingY: -Math.PI * 0.5, seated: true },
   { id: 'lunch-3', zone: 'lunch', position: [23.5, 0, 0.2], facingY: Math.PI * 0.5, seated: true },
-  // Gaming & Relaxation Lounge (sofa facing TV on East side!)
+  // Gaming & Relaxation Lounge (sofa facing TV on East side)
   { id: 'gaming-1', zone: 'gaming', position: [22.0, 0, 13.8], facingY: Math.PI / 2, seated: true },
   { id: 'gaming-2', zone: 'gaming', position: [22.0, 0, 15.2], facingY: Math.PI / 2, seated: true },
   { id: 'gaming-3', zone: 'gaming', position: [25.6, 0, 9.2], facingY: Math.PI * 0.5, seated: false },
   { id: 'gaming-4', zone: 'gaming', position: [19.0, 0, 9.4], facingY: Math.PI, seated: false },
+  // Restroom Hallway (quiet tiled corridor behind privacy screen)
+  { id: 'restroom-1', zone: 'restroom', position: [21.4, 0, -9.4], facingY: Math.PI, seated: false },
+  { id: 'restroom-2', zone: 'restroom', position: [25.6, 0, -9.4], facingY: Math.PI, seated: false },
+  // Outdoor Coastal Patio Terrace (resting solidly on stone plaza top Y = -0.23, clear of cafe tables!)
+  { id: 'patio-1', zone: 'patio', position: [29.2, -0.23, -3.1], facingY: Math.PI * 0.5, seated: false },
+  { id: 'patio-2', zone: 'patio', position: [29.2, -0.23, 1.1], facingY: Math.PI * 0.5, seated: false },
 ];
 
 export const CONFERENCE_SCREEN_POS: [number, number, number] = [-27.58, 2.5, 3.3];

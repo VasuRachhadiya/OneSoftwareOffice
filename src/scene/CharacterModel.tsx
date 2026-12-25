@@ -151,6 +151,34 @@ export const RoundedHair: React.FC<{
           </mesh>
         </group>
       );
+    case 'executive':
+      /* Sharp masculine short-fade / swept quiff boy haircut — high sides, exposed ears & neck! */
+      return (
+        <group>
+          {/* Close-cropped top crown sitting strictly HIGH on head (never wraps low like a bob!) */}
+          <mesh position={[0, 0.125, -0.01]} scale={[0.92, 0.44, 0.94]}>
+            <sphereGeometry args={[0.17, 14, 10]} />
+            <meshStandardMaterial color={color} roughness={0.78} />
+          </mesh>
+          {/* Tapered back upper hairline */}
+          <mesh position={[0, 0.085, -0.105]} scale={[0.88, 0.56, 0.55]}>
+            <sphereGeometry args={[0.145, 12, 8]} />
+            <meshStandardMaterial color={color} roughness={0.82} />
+          </mesh>
+          {/* Short clean side fades stopping above ears */}
+          {[-0.148, 0.148].map((sx) => (
+            <mesh key={sx} position={[sx, 0.068, -0.01]} scale={[0.25, 0.5, 0.65]}>
+              <sphereGeometry args={[0.11, 8, 8]} />
+              <meshStandardMaterial color={color} roughness={0.85} />
+            </mesh>
+          ))}
+          {/* Styled modern swept-up front quiff volume */}
+          <mesh position={[0.015, 0.178, 0.055]} rotation={[-0.22, -0.12, -0.08]} scale={[1.1, 0.58, 0.86]}>
+            <capsuleGeometry args={[0.065, 0.11, 4, 8]} />
+            <meshStandardMaterial color={color} roughness={0.72} />
+          </mesh>
+        </group>
+      );
     case 'fade':
       return (
         <mesh position={[0, 0.095, -0.015]} scale={[0.96, 0.68, 0.98]}>
@@ -254,14 +282,16 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
         ? profile.homeRotationY
         : runtime.targetZone === 'gaming'
           ? Math.PI / 2
-          : runtime.targetZone === 'coffee'
+          : runtime.targetZone === 'coffee' || runtime.targetZone === 'restroom'
             ? Math.PI
             : Math.PI * 0.5;
       rotRef.current = THREE.MathUtils.lerp(rotRef.current, desiredRot, Math.min(1, dt * 6));
     }
 
+    posRef.current.y = THREE.MathUtils.lerp(posRef.current.y, targetPos[1] ?? 0, Math.min(1, dt * 8));
+
     if (rootRef.current) {
-      rootRef.current.position.set(posRef.current.x, 0, posRef.current.z);
+      rootRef.current.position.set(posRef.current.x, posRef.current.y, posRef.current.z);
       rootRef.current.rotation.y = rotRef.current;
     }
 
@@ -498,8 +528,15 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
             skinColor={ap.skinTone}
             browColor={ap.hairColor}
             expression={runtime.expression}
-            mustache={profile.id === 'doorman'}
+            mustache={profile.id === 'doorman' || profile.id === 'boss'}
           />
+          {profile.id === 'boss' && (
+            /* Clean subtle trimmed jawline stubble for Vasu Rachhadiya */
+            <mesh position={[0, -0.082, 0.08]} scale={[0.92, 0.42, 0.72]}>
+              <sphereGeometry args={[0.14, 12, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55]} />
+              <meshStandardMaterial color="#1f1612" roughness={0.92} transparent opacity={0.42} />
+            </mesh>
+          )}
 
           {ap.accessories.includes('glasses') && <WireframeGlasses />}
 
@@ -550,7 +587,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
                 className={`h-1.5 w-1.5 rounded-full ${runtime.status === 'working' ? 'animate-pulse' : ''}`}
                 style={{ backgroundColor: profile.id === 'boss' ? '#fbbf24' : statusMeta.color }}
               />
-              <span>{profile.shortRole}</span>
+              <span>{profile.id === 'boss' ? profile.name : profile.shortRole}</span>
               <span className="text-[9px] font-medium text-slate-300">
                 {runtime.status === 'working'
                   ? `${runtime.progress}%`
