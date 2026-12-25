@@ -28,10 +28,11 @@ export const IntercomToast: React.FC = () => {
           </div>
           <button
             type="button"
+            aria-label="Dismiss notification"
             onClick={dismissToast}
             className="rounded-lg p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -45,10 +46,11 @@ export const IntercomToast: React.FC = () => {
             </div>
             <button
               type="button"
+              aria-label="Close office intercom drawer"
               onClick={() => setOpenDrawer(false)}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
           <div className="flex-1 space-y-2.5 overflow-y-auto p-4 custom-scroll">

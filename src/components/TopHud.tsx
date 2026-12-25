@@ -162,10 +162,11 @@ export const TopHud: React.FC = () => {
         <button
           type="button"
           onClick={() => setOpenIntercom(true)}
+          aria-label="Open office intercom notifications"
           className="glass-panel relative flex items-center rounded-full p-2 text-slate-700 transition hover:bg-white cursor-pointer"
           title="Office Intercom & Notifications"
         >
-          <Bell className="h-3.5 w-3.5" />
+          <Bell className="h-3.5 w-3.5" aria-hidden="true" />
           {intercomCount > 0 && (
             <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
           )}
@@ -175,10 +176,11 @@ export const TopHud: React.FC = () => {
         <button
           type="button"
           onClick={() => setOpenSettings(true)}
+          aria-label="Open studio settings and Gemini API configuration"
           className="glass-panel flex items-center rounded-full p-2 text-slate-700 transition hover:bg-white cursor-pointer"
           title="Settings & Gemini API"
         >
-          <Settings className="h-3.5 w-3.5" />
+          <Settings className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
 
         {/* Primary CTA: View Built Website */}

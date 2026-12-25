@@ -1,3 +1,5 @@
+import { loadConsentState } from '../compliance/consentManager';
+import { safeLogError } from '../compliance/piiScrubber';
 import { EMPLOYEE_MAP } from '../data/employees';
 import { CONFERENCE_SCREEN_POS, SERVER_RACK_POS } from '../data/rooms';
 import { useOfficeStore } from '../store/useOfficeStore';
@@ -65,7 +67,17 @@ export async function runOfficeBuild(commandPrompt: string, explicitTemplateId?:
 
   const store = useOfficeStore.getState();
   const meta = inferProjectMeta(trimmed, explicitTemplateId);
-  const useGemini = !store.demoMode && store.apiKey.trim().length > 8;
+  const aiConsentGranted = loadConsentState().externalAiProcessing;
+  const wantsGemini = !store.demoMode && store.apiKey.trim().length > 8;
+  const useGemini = wantsGemini && aiConsentGranted;
+  if (wantsGemini && !aiConsentGranted) {
+    store.pushIntercom({
+      sender: 'system',
+      senderName: 'Privacy Gate',
+      text: 'Gemini API consent is OFF — running safely in local Demo Mode. Enable it in Privacy Choices to call Gemini.',
+      kind: 'info',
+    });
+  }
 
   // Trigger Doorman + Receptionist welcome sequence
   store.triggerDoorAutoCycle();
@@ -188,7 +200,7 @@ export async function runOfficeBuild(commandPrompt: string, explicitTemplateId?:
               });
             } catch (err) {
               if (err instanceof DOMException && err.name === 'AbortError') throw err;
-              const errMsg = err instanceof Error ? err.message : String(err);
+              const errMsg = safeLogError(`agent-${empId}`, err);
               store.appendEmployeeLog(empId, `Gemini fallback → Demo generator (${errMsg.slice(0, 60)})`);
               store.updateEmployee(empId, { outputText: '' });
               finalContent = generateDemoDeliverable(empId, trimmed, meta);
@@ -319,7 +331,7 @@ export async function runDirectEmployeeCommand(empId: BuilderEmployeeId, instruc
   const store = useOfficeStore.getState();
   const emp = EMPLOYEE_MAP[empId];
   const runtime = store.employees[empId];
-  const useGemini = !store.demoMode && store.apiKey.trim().length > 8;
+  const useGemini = !store.demoMode && store.apiKey.trim().length > 8 && loadConsentState().externalAiProcessing;
 
   store.updateEmployee(empId, {
     status: 'working',

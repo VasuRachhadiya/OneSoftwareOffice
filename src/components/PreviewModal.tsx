@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Code2, Download, Eye, FileCode, Monitor, Smartphone, Tablet, X } from 'lucide-react';
+import { AiGeneratedBadge } from '../compliance/AiDisclosure';
 import { useOfficeStore } from '../store/useOfficeStore';
 import { buildPreviewDocument } from '../utils/previewBuilder';
 import { exportProjectAsZip } from '../utils/zipExport';
@@ -46,9 +47,12 @@ export const PreviewModal: React.FC = () => {
             <Eye className="h-4 w-4" />
           </div>
           <div className="leading-tight">
-            <h2 className="text-sm font-extrabold">
-              {project ? project.name : 'Built Website Preview'}
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-extrabold">
+                {project ? project.name : 'Built Website Preview'}
+              </h2>
+              {project && <AiGeneratedBadge mode={project.mode} />}
+            </div>
             <p className="text-[11px] text-slate-400">
               {project
                 ? `${project.mode === 'gemini' ? 'Google Gemini API' : 'Demo Simulation'} • ${fileList.length} files generated`
@@ -119,10 +123,11 @@ export const PreviewModal: React.FC = () => {
 
           <button
             type="button"
+            aria-label="Close built website preview"
             onClick={() => setOpen(false)}
             className="rounded-xl bg-slate-800 p-2 text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>

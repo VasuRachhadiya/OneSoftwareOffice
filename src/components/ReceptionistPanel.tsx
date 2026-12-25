@@ -70,10 +70,11 @@ export const ReceptionistPanel: React.FC = () => {
           </div>
           <button
             type="button"
+            aria-label="Close reception desk panel"
             onClick={() => setOpen(false)}
             className="rounded-xl p-2 text-slate-500 hover:bg-slate-200/60 cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 

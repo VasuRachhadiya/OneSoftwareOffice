@@ -1,5 +1,6 @@
 import React from 'react';
 import { Download, Eye, History, Trash2, X } from 'lucide-react';
+import { AiGeneratedBadge } from '../compliance/AiDisclosure';
 import { useOfficeStore } from '../store/useOfficeStore';
 import { exportProjectAsZip } from '../utils/zipExport';
 
@@ -22,10 +23,11 @@ export const HistoryDrawer: React.FC = () => {
         </div>
         <button
           type="button"
+          aria-label="Close project history drawer"
           onClick={() => setOpen(false)}
           className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 cursor-pointer"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -39,7 +41,10 @@ export const HistoryDrawer: React.FC = () => {
             <div key={p.id} className="rounded-2xl border border-slate-200/80 bg-white/85 p-3.5 shadow-xs">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-sm font-bold text-slate-900">{p.name}</div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="text-sm font-bold text-slate-900">{p.name}</div>
+                    <AiGeneratedBadge mode={p.mode} />
+                  </div>
                   <div className="text-[10px] font-semibold uppercase text-slate-400">
                     {p.mode} • {Object.keys(p.files).length} files •{' '}
                     {new Date(p.createdAt).toLocaleDateString()}

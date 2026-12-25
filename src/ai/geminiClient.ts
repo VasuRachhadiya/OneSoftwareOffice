@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { safeLogError } from '../compliance/piiScrubber';
 
 export interface StreamGeminiOptions {
   apiKey: string;
@@ -57,7 +58,7 @@ export async function testGeminiConnection(
       message: text ? `Connected (${model}): ${text.slice(0, 60)}` : `Connected (${model})`,
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return { ok: false, message: msg.slice(0, 180) };
+    const cleaned = safeLogError('gemini-test', err);
+    return { ok: false, message: cleaned.slice(0, 180) };
   }
 }

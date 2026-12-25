@@ -38,10 +38,11 @@ export const HRManagerPanel: React.FC = () => {
           </div>
           <button
             type="button"
+            aria-label="Close HR and sprint management panel"
             onClick={() => setOpen(false)}
             className="rounded-xl p-2 text-slate-500 hover:bg-slate-200/60 hover:text-slate-900 cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 

@@ -1,0 +1,17 @@
+{
+  "name": "OneSoftwareOffice",
+  "short_name": "OneSoftwareOffice",
+  "description": "Sunlit 360-degree interactive 3D corporate AI software office powered by Google Gemini API.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

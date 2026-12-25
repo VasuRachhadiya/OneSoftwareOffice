@@ -16,6 +16,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { runDirectEmployeeCommand } from '../ai/orchestrator';
+import { AiGeneratedBadge } from '../compliance/AiDisclosure';
 import { EMPLOYEE_MAP } from '../data/employees';
 import { getMoodLabel, useOfficeStore } from '../store/useOfficeStore';
 import type { BuilderEmployeeId } from '../types/office';
@@ -121,6 +122,7 @@ export const WorkstationOS: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <AiGeneratedBadge />
           <span className="rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-300">
             Mood: <strong className="text-white">{getMoodLabel(runtime.expression)}</strong>
           </span>
@@ -262,6 +264,7 @@ export const WorkstationOS: React.FC = () => {
             >
               <input
                 type="text"
+                aria-label={`Direct command for ${profile.name}`}
                 value={directPrompt}
                 onChange={(e) => setDirectPrompt(e.target.value)}
                 placeholder={`Give a direct 1-on-1 command to ${profile.name} (e.g. "Switch to a warm minimalist palette")...`}

@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
 import { Mic, MicOff, Send, Square, LayoutTemplate, Sparkles } from 'lucide-react';
 import { runOfficeBuild, stopActiveBuild } from '../ai/orchestrator';
+import { ComplianceFooter } from '../compliance/ComplianceFooter';
 import { PROJECT_TEMPLATES } from '../data/templates';
 import { useOfficeStore } from '../store/useOfficeStore';
 import { useVoiceCommand } from '../utils/speech';
 
-export const BossCommandBar: React.FC = () => {
+interface BossCommandBarProps {
+  onNavigateLegal: (path: string) => void;
+  onOpenPrivacyChoices: () => void;
+}
+
+export const BossCommandBar: React.FC<BossCommandBarProps> = ({
+  onNavigateLegal,
+  onOpenPrivacyChoices,
+}) => {
   const [command, setCommand] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState<string | undefined>(undefined);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -78,6 +87,7 @@ export const BossCommandBar: React.FC = () => {
         <div className="relative flex-1">
           <input
             type="text"
+            aria-label="Boss build command input"
             value={command}
             onChange={(e) => {
               setCommand(e.target.value);
@@ -101,6 +111,7 @@ export const BossCommandBar: React.FC = () => {
         <button
           type="button"
           onClick={voice.toggle}
+          aria-label={voice.listening ? 'Stop voice command recording' : 'Start voice command recording'}
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
             voice.listening
               ? 'animate-pulse bg-rose-500 text-white shadow-md'
@@ -108,7 +119,7 @@ export const BossCommandBar: React.FC = () => {
           }`}
           title={voice.supported ? 'Voice Command (Web Speech API)' : 'Voice API unavailable in this browser'}
         >
-          {voice.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          {voice.listening ? <MicOff className="h-4 w-4" aria-hidden="true" /> : <Mic className="h-4 w-4" aria-hidden="true" />}
         </button>
 
         {isBuilding ? (
@@ -133,9 +144,13 @@ export const BossCommandBar: React.FC = () => {
         )}
       </form>
 
-      <div className="pointer-events-none hidden text-[10px] font-medium text-slate-700/80 drop-shadow-sm sm:block">
+      <div className="pointer-events-none hidden text-[10px] font-medium text-slate-800/90 drop-shadow-sm sm:block">
         Drag to orbit 360° • Right-drag or Pan mode to glide • Scroll to zoom • Click any employee or monitor to open their Workstation OS
       </div>
+      <ComplianceFooter
+        onNavigate={onNavigateLegal}
+        onOpenPrivacyChoices={onOpenPrivacyChoices}
+      />
     </div>
   );
 };

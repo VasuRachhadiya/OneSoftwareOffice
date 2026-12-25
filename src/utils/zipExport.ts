@@ -31,6 +31,8 @@ export async function exportProjectAsZip(project: ProjectRecord): Promise<void> 
             dev: 'npx vite',
           },
           generatedBy: 'OneSoftwareOffice AI Studio',
+          is_ai_generated: true,
+          ai_generation_mode: project.mode,
         },
         null,
         2
@@ -42,7 +44,7 @@ export async function exportProjectAsZip(project: ProjectRecord): Promise<void> 
     const fileList = fileEntries.map((f) => `- \`${f.path}\` (${f.author})`).join('\n');
     zip.file(
       'README.md',
-      `# ${project.name}\n\nGenerated autonomously by **OneSoftwareOffice** (${project.mode === 'gemini' ? 'Google Gemini API' : 'Demo Simulation Mode'}).\n\n## Boss Command\n> ${project.prompt}\n\n## Architecture Summary\n${project.blueprintSummary}\n\n## Included Files\n${fileList}\n\n## Quick Start\nOpen \`index.html\` directly in any browser, or run \`npx serve .\` in this folder.\n`
+      `# ${project.name}\n\n> **AI-Generated Notice (EU AI Act Art. 50):** Generated autonomously by **OneSoftwareOffice** (${project.mode === 'gemini' ? 'Google Gemini API' : 'Demo Simulation Mode'}). \`is_ai_generated: true\`. Review code, security, and copy before commercial production use.\n\n## Boss Command\n> ${project.prompt}\n\n## Architecture Summary\n${project.blueprintSummary}\n\n## Included Files\n${fileList}\n\n## Quick Start\nOpen \`index.html\` directly in any browser, or run \`npx serve .\` in this folder.\n`
     );
   }
 

@@ -28,10 +28,11 @@ export const DoormanPopover: React.FC = () => {
         </div>
         <button
           type="button"
+          aria-label="Close doorman status card"
           onClick={() => setOpen(false)}
           className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 cursor-pointer"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
