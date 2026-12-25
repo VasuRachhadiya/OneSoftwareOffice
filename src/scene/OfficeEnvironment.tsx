@@ -9,15 +9,32 @@ import {
   getAsphaltTexture,
   getBeachSandTexture,
   getGrassTexture,
-  getOceanTexture,
   getPlazaStoneTexture,
   getTowerWindowsTexture,
 } from './textures';
+import {
+  RealisticBicycle,
+  RealisticCar,
+  RealisticMotorboat,
+  RealisticMotorcycle,
+  RealisticYacht,
+} from './CoastalVehicles';
+import { RealisticOcean } from './RealisticOcean';
+import { RealisticBuilding, type BuildingStyle } from './RealisticBuildings';
+import { getSignalState, IntersectionTrafficSignals } from './TrafficSignals';
 
 interface OfficeEnvironmentProps {
   lighting: LightingProfile;
   quality: GraphicsQuality;
 }
+
+const CROSS_X = 56;
+const HALF_NS = 6.8; // 13.6m 4-lane N-S cross streets
+const SOUTH_AVE_Z = 39.0;
+const SOUTH_HALF_W = 8.4; // 16.8m 4-lane South Main Coastal Avenue (30.6..47.4)
+const NORTH_RD_Z = -36.4;
+const NORTH_HALF_W = 7.2; // 14.4m 4-lane North Waterfront Beach Road (-43.6..-29.2)
+const SHORE_Z = -73.8;
 
 /** Graceful swaying coastal palm tree */
 const PalmTree: React.FC<{
@@ -54,7 +71,7 @@ const PalmTree: React.FC<{
   </group>
 );
 
-/** Natural multi-tiered park shade tree for realistic civic greenways */
+/** Natural multi-tiered park shade tree */
 const ShadeTree: React.FC<{ position: [number, number, number]; scale?: number; shade?: number }> = ({
   position,
   scale = 1,
@@ -84,7 +101,7 @@ const ShadeTree: React.FC<{ position: [number, number, number]; scale?: number; 
   );
 };
 
-/** Coastal streetlamp along every connected road */
+/** Coastal streetlamp along avenues & parking lot */
 const StreetLamp: React.FC<{ position: [number, number, number]; rotY?: number; lit: boolean }> = ({
   position,
   rotY = 0,
@@ -95,7 +112,7 @@ const StreetLamp: React.FC<{ position: [number, number, number]; rotY?: number; 
       <cylinderGeometry args={[0.07, 0.11, 5.2, 7]} />
       <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.4} />
     </mesh>
-    <mesh position={[0, 5.15, 0.55]} rotation={[0, 0, 0]}>
+    <mesh position={[0, 5.15, 0.55]}>
       <boxGeometry args={[0.08, 0.08, 1.2]} />
       <meshStandardMaterial color="#334155" metalness={0.55} />
     </mesh>
@@ -111,92 +128,124 @@ const StreetLamp: React.FC<{ position: [number, number, number]; rotY?: number; 
 );
 
 const PALM_POSITIONS: Array<[number, number, number, number, number, number]> = [
-  // Waterfront Seawall Promenade (North beach overlook)
-  [-38, 0, -40.2, 1.15, 0.16, 0.5],
-  [-24, 0, -40.4, 1.22, 0.14, 1.8],
-  [-10, 0, -40.2, 1.12, 0.16, 0.9],
-  [10, 0, -40.4, 1.2, 0.15, 2.6],
-  [24, 0, -40.2, 1.15, 0.16, 3.2],
-  [38, 0, -40.4, 1.18, 0.14, 1.1],
-  // Beach edge palms
-  [-30, 0, -48.5, 1.12, 0.2, 0.4],
-  [26, 0, -49.0, 1.2, 0.18, 2.3],
-  // South Avenue sidewalks
-  [-34, 0, 30.2, 1.08, 0.1, 0.8],
-  [-18, 0, 30.2, 1.14, 0.12, 2.1],
-  [18, 0, 30.2, 1.12, 0.12, 1.4],
-  [34, 0, 30.2, 1.1, 0.1, 3.6],
+  [-42, 0, -45.0, 1.15, 0.16, 0.5],
+  [-24, 0, -45.2, 1.22, 0.14, 1.8],
+  [-8, 0, -45.0, 1.12, 0.16, 0.9],
+  [22, 0, -45.2, 1.2, 0.15, 2.6],
+  [38, 0, -45.0, 1.15, 0.16, 3.2],
+  [-32, 0, -52.5, 1.12, 0.2, 0.4],
+  [28, 0, -53.0, 1.2, 0.18, 2.3],
+  [-24, 0, 29.5, 1.06, 0.1, 0.8],
+  [20, 0, 29.5, 1.1, 0.12, 1.4],
+  [38, 0, 29.5, 1.08, 0.1, 3.6],
 ];
 
 const PARK_TREES: Array<[number, number, number, number]> = [
-  [-36.5, -18, 1.1, 0],
-  [-36.8, -2, 1.2, 1],
-  [-36.8, 25.8, 1.02, 2],
-  [37.2, -16, 1.15, 1],
-  [37.8, 2, 1.18, 0],
-  [37.2, 16, 1.05, 2],
-  [-58, -14, 1.35, 0],
-  [-56, 18, 1.28, 2],
-  [58, -12, 1.32, 1],
-  [57, 16, 1.25, 0],
-  [-30, 48, 1.25, 1],
-  [-8, 48.5, 1.3, 0],
-  [16, 48.2, 1.22, 2],
-  [36, 48.5, 1.28, 1],
+  // East manicured lawn flanking patio deck (X: 39..46)
+  [42.5, -18, 1.15, 1],
+  [43.0, -2, 1.2, 0],
+  [42.6, 14, 1.1, 2],
+  // North-West park corner above parking lot
+  [-41.5, -20.5, 1.18, 0],
+  // Beyond West & East cross streets
+  [-69, -14, 1.32, 0],
+  [-68, 20, 1.24, 2],
+  [69, -12, 1.3, 1],
+  [68, 18, 1.22, 0],
+  // South boulevard park buffer
+  [-34, 53.5, 1.25, 1],
+  [-10, 54.0, 1.3, 0],
+  [18, 53.5, 1.22, 2],
+  [40, 54.0, 1.26, 1],
 ];
 
 const BEACH_UMBRELLAS: Array<[number, number, string, number]> = [
-  [-36, -56, '#0ea5e9', 0.18],
-  [-22, -58, '#f43f5e', -0.15],
-  [-8, -55, '#f59e0b', 0.16],
-  [22, -56, '#14b8a6', -0.18],
-  [36, -58, '#f97316', 0.14],
-];
-
-const SAILBOATS: Array<[number, number, number]> = [
-  [-58, -96, 0.6],
-  [-12, -112, -0.4],
-  [32, -104, 1.8],
-  [74, -98, 2.2],
-];
-
-/** Realistic neighboring coastal city district buildings (across the connected West/East/South streets!) */
-const NEIGHBOR_BUILDINGS: Array<[number, number, number, number, number, string]> = [
-  // West block (beyond X = -46 cross street)
-  [-74, -10, 26, 18, 22, '#cbd5e1'],
-  [-74, 18, 24, 12, 18, '#e2e8f0'],
-  [-78, 66, 28, 26, 24, '#94a3b8'],
-  // East block (beyond X = +46 cross street)
-  [74, -12, 26, 16, 22, '#e2e8f0'],
-  [76, 18, 24, 22, 20, '#cbd5e1'],
-  [78, 68, 30, 30, 24, '#94a3b8'],
-  // South coastal city skyline (beyond South Avenue Z = +36.5!)
-  [-34, 72, 22, 34, 20, '#94a3b8'],
-  [-4, 78, 24, 48, 22, '#cbd5e1'],
-  [28, 74, 22, 40, 20, '#94a3b8'],
-  [-54, 108, 26, 62, 22, '#64748b'],
-  [-14, 114, 26, 76, 22, '#94a3b8'],
-  [22, 110, 24, 68, 22, '#64748b'],
-  [60, 106, 28, 56, 22, '#94a3b8'],
+  [-36, -60, '#0ea5e9', 0.18],
+  [-20, -62, '#f43f5e', -0.15],
+  [-4, -59, '#f59e0b', 0.16],
+  [24, -60, '#14b8a6', -0.18],
+  [40, -62, '#f97316', 0.14],
 ];
 
 const CLOUDS: Array<[number, number, number, number]> = [
-  [-62, 38, -78, 1.7],
-  [18, 42, -92, 2.0],
-  [72, 36, -42, 1.5],
-  [-72, 38, 18, 1.55],
-  [12, 46, 52, 1.7],
+  [-68, 40, -86, 1.7],
+  [22, 44, -98, 2.0],
+  [82, 38, -46, 1.5],
+  [-78, 40, 22, 1.55],
+  [14, 48, 60, 1.7],
 ];
 
-const PARKED_CARS: Array<[number, number, string, number]> = [
-  [-24, 33.8, '#e2e8f0', 0],
-  [-18.5, 33.8, '#1d4ed8', 0],
-  [-13, 33.8, '#0f766e', 0],
-  [13, 33.8, '#334155', Math.PI],
-  [18.5, 33.8, '#dc2626', Math.PI],
-  // Cars parked cleanly inside West campus side bay (East of X = -40.8 curb)
-  [-37.8, 18.2, '#475569', Math.PI / 2],
-  [-37.8, 13.4, '#f8fafc', Math.PI / 2],
+const NEIGHBOR_BUILDINGS: Array<{
+  pos: [number, number];
+  size: [number, number, number];
+  style: BuildingStyle;
+  accent: string;
+  wallColor?: string;
+}> = [
+  // West block (beyond X = -62.8 cross street)
+  { pos: [-84, -8], size: [26, 22, 22], style: 'coastal-midrise', accent: '#475569', wallColor: '#ebe6dc' },
+  { pos: [-86, 20], size: [24, 15, 18], style: 'tech-campus', accent: '#334155', wallColor: '#cbd5e1' },
+  { pos: [-88, 72], size: [28, 32, 24], style: 'glass-tower', accent: '#1e293b' },
+  // East block (beyond X = +62.8 cross street)
+  { pos: [84, -10], size: [26, 19, 22], style: 'coastal-midrise', accent: '#64748b', wallColor: '#f1ece4' },
+  { pos: [86, 20], size: [24, 26, 20], style: 'glass-tower', accent: '#334155' },
+  { pos: [88, 74], size: [30, 36, 24], style: 'glass-tower', accent: '#1e293b' },
+  // South coastal city skyline (strictly beyond South Ave Z = +49.4 sidewalk!)
+  { pos: [-34, 78], size: [22, 38, 20], style: 'glass-tower', accent: '#334155' },
+  { pos: [-2, 84], size: [24, 52, 22], style: 'glass-tower', accent: '#1e293b' },
+  { pos: [30, 79], size: [22, 42, 20], style: 'coastal-midrise', accent: '#475569', wallColor: '#e5dfd5' },
+  { pos: [-56, 118], size: [26, 62, 22], style: 'glass-tower', accent: '#0f172a' },
+  { pos: [-14, 124], size: [26, 76, 22], style: 'glass-tower', accent: '#1e293b' },
+  { pos: [24, 120], size: [24, 68, 22], style: 'glass-tower', accent: '#334155' },
+  { pos: [66, 116], size: [28, 56, 22], style: 'coastal-midrise', accent: '#475569', wallColor: '#e2e8f0' },
+];
+
+/** Dedicated Campus Parking Lot vehicles (ZERO cars parked on main roads!) */
+const LOT_CARS: Array<{
+  z: number;
+  color: string;
+  variant: 'sedan' | 'suv' | 'hatchback';
+}> = [
+  { z: 21.2, color: '#94a3b8', variant: 'suv' },
+  { z: 18.0, color: '#f8fafc', variant: 'sedan' }, // EV bay
+  { z: 14.8, color: '#1d4ed8', variant: 'sedan' },
+  // Z = 11.6 left open as an available visitor stall!
+  { z: 8.4, color: '#0f766e', variant: 'suv' },
+  { z: 5.2, color: '#dc2626', variant: 'hatchback' },
+  { z: 2.0, color: '#334155', variant: 'sedan' },
+  { z: -1.2, color: '#c8b091', variant: 'suv' },
+];
+
+const LOT_MOTORCYCLES: Array<{ z: number; color: string }> = [
+  { z: -4.2, color: '#ef4444' },
+  { z: -5.4, color: '#0f172a' },
+  { z: -6.6, color: '#0284c7' },
+  { z: -7.8, color: '#94a3b8' },
+];
+
+const LOT_BICYCLES: Array<{ z: number; color: string }> = [
+  { z: -10.2, color: '#0d9488' },
+  { z: -11.05, color: '#f43f5e' },
+  { z: -11.9, color: '#65a30d' },
+  { z: -12.75, color: '#4f46e5' },
+];
+
+interface MovingCarConfig {
+  id: string;
+  laneZ: number;
+  dir: 1 | -1; // +1 = Eastbound (+X), -1 = Westbound (-X)
+  startX: number;
+  speed: number;
+  color: string;
+  variant: 'sedan' | 'suv' | 'hatchback';
+}
+
+const MOVING_CARS: MovingCarConfig[] = [
+  { id: 's-e1', laneZ: 45.4, dir: 1, startX: -88, speed: 12.5, color: '#2563eb', variant: 'sedan' },
+  { id: 's-e2', laneZ: 41.6, dir: 1, startX: -18, speed: 14.2, color: '#e2e8f0', variant: 'suv' },
+  { id: 's-w1', laneZ: 32.6, dir: -1, startX: 78, speed: 13.0, color: '#dc2626', variant: 'hatchback' },
+  { id: 'n-e1', laneZ: -31.0, dir: 1, startX: -36, speed: 11.8, color: '#0f766e', variant: 'sedan' },
+  { id: 'n-w1', laneZ: -41.6, dir: -1, startX: 44, speed: 12.2, color: '#475569', variant: 'suv' },
 ];
 
 const BeachUmbrella: React.FC<{ pos: [number, number]; color: string; tilt: number; y: number }> = ({
@@ -219,41 +268,75 @@ const BeachUmbrella: React.FC<{ pos: [number, number]; color: string; tilt: numb
   </group>
 );
 
-const Sailboat: React.FC<{ position: [number, number, number]; rotY: number }> = ({ position, rotY }) => (
-  <group position={position} rotation={[0, rotY, 0]}>
-    <mesh position={[0, 0.35, 0]} scale={[1.1, 0.7, 2.3]}>
-      <sphereGeometry args={[1.4, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
-      <meshStandardMaterial color="#f8fafc" roughness={0.4} />
-    </mesh>
-    <mesh position={[0, 2.8, -0.2]}><cylinderGeometry args={[0.07, 0.08, 5.2, 6]} /><meshStandardMaterial color="#e2e8f0" /></mesh>
-    <mesh position={[0, 3.1, 0.95]} rotation={[0, Math.PI / 2, 0]}><coneGeometry args={[1.95, 4.4, 3]} /><meshStandardMaterial color="#ffffff" roughness={0.7} /></mesh>
-  </group>
-);
-
-const ParkedCar: React.FC<{ position: [number, number]; color: string; rotY: number; evening: boolean }> = ({
-  position,
-  color,
-  rotY,
+/** Dedicated smooth 60fps traffic controller moving realistic cars strictly inside 4-lane carriageways */
+const LiveMovingTraffic: React.FC<{ roadY: number; evening: boolean; quality: GraphicsQuality }> = ({
+  roadY,
   evening,
-}) => (
-  <group position={[position[0], OFFICE_BOUNDS.grassY + 0.06, position[1]]} rotation={[0, rotY, 0]}>
-    <mesh position={[0, 0.42, 0]}><boxGeometry args={[1.95, 0.56, 4.2]} /><meshStandardMaterial color={color} metalness={0.55} roughness={0.28} /></mesh>
-    <mesh position={[0, 0.88, -0.18]}><boxGeometry args={[1.68, 0.48, 2.25]} /><meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.18} /></mesh>
-    {[[-0.9, -1.28], [0.9, -1.28], [-0.9, 1.28], [0.9, 1.28]].map(([wx, wz], i) => (
-      <mesh key={i} position={[wx, 0.28, wz]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.28, 0.28, 0.24, 10]} />
-        <meshStandardMaterial color="#0f172a" roughness={0.8} />
-      </mesh>
-    ))}
-    <mesh position={[-0.6, 0.46, 2.11]}><boxGeometry args={[0.4, 0.14, 0.04]} /><meshStandardMaterial color="#fef9c3" emissive="#fef08a" emissiveIntensity={evening ? 1.5 : 0.15} /></mesh>
-    <mesh position={[0.6, 0.46, 2.11]}><boxGeometry args={[0.4, 0.14, 0.04]} /><meshStandardMaterial color="#fef9c3" emissive="#fef08a" emissiveIntensity={evening ? 1.5 : 0.15} /></mesh>
-  </group>
-);
+  quality,
+}) => {
+  const carRefs = useRef<Array<THREE.Group | null>>([]);
+  const posXRef = useRef<number[]>(MOVING_CARS.map((c) => c.startX));
+  const velRef = useRef<number[]>(MOVING_CARS.map((c) => c.speed));
+
+  useFrame((state, delta) => {
+    if (quality === 'performance') return;
+    const dt = Math.min(delta, 0.05);
+    const sig = getSignalState(state.clock.elapsedTime).ew;
+    const mustStop = sig === 'red' || sig === 'yellow';
+
+    MOVING_CARS.forEach((car, i) => {
+      let x = posXRef.current[i];
+      let stopping = false;
+
+      if (mustStop) {
+        for (const ix of [-CROSS_X, CROSS_X]) {
+          // Stop bar is ~9.5m before intersection center on approach side
+          const stopBar = car.dir === 1 ? ix - 10.6 : ix + 10.6;
+          const distToBar = (stopBar - x) * car.dir;
+          if (distToBar >= -1.2 && distToBar <= 15.0) {
+            stopping = true;
+            break;
+          }
+        }
+      }
+
+      const targetV = stopping ? 0 : car.speed;
+      velRef.current[i] = THREE.MathUtils.lerp(velRef.current[i], targetV, Math.min(1, dt * (stopping ? 4.8 : 2.2)));
+      x += car.dir * velRef.current[i] * dt;
+
+      if (car.dir === 1 && x > 142) x = -142;
+      if (car.dir === -1 && x < -142) x = 142;
+      posXRef.current[i] = x;
+
+      const grp = carRefs.current[i];
+      if (grp) grp.position.x = x;
+    });
+  });
+
+  return (
+    <group>
+      {MOVING_CARS.map((car, i) => (
+        <group
+          key={car.id}
+          ref={(el) => { carRefs.current[i] = el; }}
+          position={[car.startX, roadY, car.laneZ]}
+        >
+          <RealisticCar
+            rotY={car.dir === 1 ? Math.PI / 2 : -Math.PI / 2}
+            color={car.color}
+            variant={car.variant}
+            evening={evening}
+          />
+        </group>
+      ))}
+    </group>
+  );
+};
 
 export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, quality }) => {
   const cloudsRef = useRef<THREE.Group>(null);
   const boatsRef = useRef<THREE.Group>(null);
-  const foamRef = useRef<THREE.Mesh>(null);
+  const motorboatRef = useRef<THREE.Group>(null);
   const shadowSize = quality === 'ultra' ? 2048 : quality === 'balanced' ? 1024 : 512;
   const isEvening = lighting.effectiveMode === 'evening';
   const isGolden = lighting.effectiveMode === 'golden';
@@ -261,7 +344,6 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
 
   const grassTex = useMemo(() => getGrassTexture(), []);
   const sandTex = useMemo(() => getBeachSandTexture(), []);
-  const oceanTex = useMemo(() => getOceanTexture(lighting.effectiveMode), [lighting.effectiveMode]);
   const plazaTex = useMemo(() => getPlazaStoneTexture(), []);
   const asphaltTex = useMemo(() => getAsphaltTexture(), []);
   const towerTex = useMemo(() => getTowerWindowsTexture(isEvening), [isEvening]);
@@ -305,39 +387,65 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
   useFrame((state, delta) => {
     if (quality === 'performance') return;
     const t = state.clock.elapsedTime;
-    oceanTex.offset.x += delta * 0.012;
-    oceanTex.offset.y += delta * 0.008;
     if (cloudsRef.current) {
       cloudsRef.current.children.forEach((child, idx) => {
-        child.position.x += delta * (0.38 + idx * 0.08);
-        if (child.position.x > 115) child.position.x = -115;
+        child.position.x += delta * (0.36 + idx * 0.08);
+        if (child.position.x > 135) child.position.x = -135;
       });
     }
     if (boatsRef.current) {
       boatsRef.current.children.forEach((boat, idx) => {
-        boat.rotation.z = Math.sin(t * 0.85 + idx * 1.4) * 0.04;
-        boat.position.y = -0.82 + Math.sin(t * 1.05 + idx) * 0.08;
+        boat.rotation.z = Math.sin(t * 0.72 + idx * 1.4) * 0.032;
+        boat.rotation.x = Math.cos(t * 0.58 + idx) * 0.018;
+        boat.position.y = -0.8 + Math.sin(t * 0.95 + idx) * 0.1;
       });
     }
-    if (foamRef.current) {
-      foamRef.current.position.z = -70.0 + Math.sin(t * 0.85) * 1.3;
+    if (motorboatRef.current) {
+      motorboatRef.current.position.x += delta * 4.4;
+      if (motorboatRef.current.position.x > 125) motorboatRef.current.position.x = -125;
+      motorboatRef.current.position.y = -0.78 + Math.sin(t * 1.8) * 0.07;
+      motorboatRef.current.rotation.z = Math.sin(t * 1.6) * 0.025;
     }
   });
 
-  const gY = OFFICE_BOUNDS.grassY; // -0.38 solid continental land level
-  const pY = OFFICE_BOUNDS.plazaY; // -0.26 raised travertine stone plaza
+  const gY = OFFICE_BOUNDS.grassY; // -0.38 solid continental land
+  const pY = OFFICE_BOUNDS.plazaY; // -0.26 raised stone plaza
+  const roadTopY = gY + 0.06; // -0.32 asphalt surface
+  const lotTopY = gY + 0.062; // -0.318 dedicated parking lot asphalt
+
+  // Horizontal sidewalk segment helper so intersections & driveways are ALWAYS clean open asphalt
+  const southNorthSegments: Array<[number, number]> = [
+    [-126.4, 127.2], // -190..-62.8
+    [-46.2, 6.0],    // -49.2..-43.2
+    [-20.6, 30.0],   // -35.6..-5.6
+    [27.4, 43.6],    // +5.6..+49.2
+    [126.4, 127.2],  // +62.8..+190
+  ];
+  const eastWestFullSplit: Array<[number, number]> = [
+    [-126.4, 127.2], // -190..-62.8
+    [0, 98.4],       // -49.2..+49.2
+    [126.4, 127.2],  // +62.8..+190
+  ];
+
+  // Landscaped central median islands on South 4-Lane Avenue (broken cleanly at intersections & driveways!)
+  const southMedianSegments: Array<[number, number]> = [
+    [-126.4, 127.2], // -190..-62.8
+    [-20.6, 29.2],   // -35.2..-6.0 (between parking entry & main campus entry!)
+    [27.6, 43.2],    // +6.0..+49.2
+    [126.4, 127.2],  // +62.8..+190
+  ];
 
   return (
     <group>
-      <fog attach="fog" args={[lighting.fogColor, lighting.fogNear + 34, lighting.fogFar + 140]} />
+      <fog attach="fog" args={[lighting.fogColor, lighting.fogNear + 44, lighting.fogFar + 160]} />
 
       {/* Coastal Sky Dome */}
       <mesh material={skyMaterial}>
-        <sphereGeometry args={[260, 28, 16]} />
+        <sphereGeometry args={[280, 28, 16]} />
       </mesh>
 
       {/* Sun / Moon over the open North ocean horizon */}
-      <mesh position={isEvening ? [-65, 52, -135] : isGolden ? [38, 18, -155] : [48, 76, -125]}>
+      <mesh position={isEvening ? [-65, 52, -145] : isGolden ? [38, 18, -165] : [48, 78, -135]}>
         <sphereGeometry args={[isEvening ? 4.8 : isGolden ? 9.0 : 6.8, 16, 16]} />
         <meshBasicMaterial color={isEvening ? '#e2e8f0' : isGolden ? '#fde68a' : '#fffbe6'} />
       </mesh>
@@ -346,18 +454,18 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
       <ambientLight intensity={lighting.ambientIntensity + 0.08} color="#ffffff" />
       <hemisphereLight args={[lighting.hemiSky, '#9dbd88', lighting.hemiIntensity]} />
       <directionalLight
-        position={[34, 42, 28]}
+        position={[38, 46, 32]}
         intensity={lighting.sunIntensity}
         color={lighting.sunColor}
         castShadow={quality !== 'performance'}
         shadow-mapSize-width={shadowSize}
         shadow-mapSize-height={shadowSize}
-        shadow-camera-left={-44}
-        shadow-camera-right={44}
-        shadow-camera-top={36}
-        shadow-camera-bottom={-36}
+        shadow-camera-left={-58}
+        shadow-camera-right={54}
+        shadow-camera-top={44}
+        shadow-camera-bottom={-44}
         shadow-camera-near={4}
-        shadow-camera-far={135}
+        shadow-camera-far={165}
         shadow-bias={-0.0003}
         shadow-normalBias={0.045}
       />
@@ -373,181 +481,346 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         ))}
       </group>
 
-      {/* ---- SOLID CONTINENTAL LAND (Office HQ sits firmly on dry land: Z = -42 to +200!) ---- */}
-      <mesh position={[0, gY - 0.25, 79]} receiveShadow>
-        <boxGeometry args={[380, 0.5, 242]} />
+      {/* ---- SOLID CONTINENTAL LAND (Office HQ & city sit firmly on dry land: Z = -46.8..+210) ---- */}
+      <mesh position={[0, gY - 0.25, 81.6]} receiveShadow>
+        <boxGeometry args={[420, 0.5, 256.8]} />
         <meshStandardMaterial map={grassTex} roughness={0.95} />
       </mesh>
 
-      {/* ---- NORTH BEACH STRIP (Strictly far North beyond the waterfront road & seawall: Z = -42..-70!) ---- */}
-      <mesh position={[0, gY - 0.28, -56]} receiveShadow>
-        <boxGeometry args={[380, 0.48, 28]} />
+      {/* ---- NORTH BEACH STRIP (Strictly North of waterfront seawall: Z = -46.8..-76.5) ---- */}
+      <mesh position={[0, gY - 0.28, -61.65]} receiveShadow>
+        <boxGeometry args={[420, 0.48, 29.7]} />
         <meshStandardMaterial map={sandTex} roughness={0.96} />
       </mesh>
-      {/* Stone Coastal Seawall Balustrade separating the green park road from the golden beach */}
-      <mesh position={[0, gY + 0.35, -42.0]} castShadow>
-        <boxGeometry args={[340, 0.78, 0.55]} />
-        <meshStandardMaterial color="#d6d3cb" roughness={0.78} />
-      </mesh>
-      {/* Timber Coastal Pier extending straight out from the beach into the North ocean */}
-      <group position={[10, gY - 0.14, -84]}>
-        <mesh position={[0, 0.2, 0]}><boxGeometry args={[6.4, 0.24, 34]} /><meshStandardMaterial color="#a67c52" roughness={0.78} /></mesh>
-        {[-2.8, 2.8].map((rx) =>
-          [-14, -7, 0, 7, 14].map((rz) => (
-            <mesh key={`${rx}-${rz}`} position={[rx, 0.68, rz]}><boxGeometry args={[0.2, 1.0, 0.2]} /><meshStandardMaterial color="#7c5636" /></mesh>
+
+      {/* Stone Coastal Seawall Balustrade separating promenade from beach (with viewing opening at Pier X = +10) */}
+      <mesh position={[-91.8, gY + 0.36, -46.5]} castShadow><boxGeometry args={[196.4, 0.82, 0.56]} /><meshStandardMaterial color="#d6d3cb" roughness={0.78} /></mesh>
+      <mesh position={[101.8, gY + 0.36, -46.5]} castShadow><boxGeometry args={[176.4, 0.82, 0.56]} /><meshStandardMaterial color="#d6d3cb" roughness={0.78} /></mesh>
+
+      {/* Timber Coastal Pier extending straight over beach & surf into turquoise water */}
+      <group position={[10, gY - 0.08, -70.4]}>
+        <mesh position={[0, 0.2, 0]} receiveShadow><boxGeometry args={[6.8, 0.24, 48]} /><meshStandardMaterial color="#a67c52" roughness={0.78} /></mesh>
+        {[-3.1, 3.1].map((rx) =>
+          [-21, -14, -7, 0, 7, 14, 21].map((rz) => (
+            <React.Fragment key={`${rx}-${rz}`}>
+              <mesh position={[rx, 0.68, rz]}><boxGeometry args={[0.2, 1.0, 0.2]} /><meshStandardMaterial color="#7c5636" /></mesh>
+              <mesh position={[rx, -0.55, rz]}><cylinderGeometry args={[0.16, 0.16, 1.6, 7]} /><meshStandardMaterial color="#5c4028" /></mesh>
+            </React.Fragment>
           ))
         )}
       </group>
 
-      {/* ---- SPARKLING NORTH OCEAN (Strictly beyond the sandy beach at Z < -70!) ---- */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, gY - 0.42, -160]}>
-        <planeGeometry args={[420, 184]} />
-        <meshStandardMaterial map={oceanTex} roughness={0.18} metalness={0.32} color={isEvening ? '#38bdf8' : '#ffffff'} />
-      </mesh>
-      {/* Animated white shoreline wave foam right along Z = -70 */}
-      <mesh ref={foamRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, gY - 0.39, -70]}>
-        <planeGeometry args={[380, 3.6]} />
-        <meshBasicMaterial color="#e0f2fe" transparent opacity={isEvening ? 0.25 : 0.75} />
-      </mesh>
+      {/* ---- REALISTIC GLSL ANIMATED COASTAL OCEAN (organic waves, depth gradient, sun glints, rolling surf!) ---- */}
+      <RealisticOcean lighting={lighting} quality={quality} shoreZ={SHORE_Z} baseY={gY - 0.34} />
 
-      {/* Beach Umbrellas & Sailboats far out in the bay */}
+      {/* Beach Umbrellas */}
       {BEACH_UMBRELLAS.map(([bx, bz, col, tilt], i) => (
         <BeachUmbrella key={i} pos={[bx, bz]} color={col} tilt={tilt} y={gY - 0.04} />
       ))}
+
+      {/* Realistic Coastal Sailing Yachts & Cruising Motorboat */}
       <group ref={boatsRef}>
-        {SAILBOATS.map(([sx, sz, rot], i) => (
-          <Sailboat key={i} position={[sx, -0.82, sz]} rotY={rot} />
-        ))}
+        <RealisticYacht position={[-46, -0.8, -104]} rotY={0.35} stripeColor="#0284c7" scale={1.15} />
+        <RealisticYacht position={[12, -0.8, -124]} rotY={-0.28} stripeColor="#0f766e" scale={1.25} />
+        <RealisticYacht position={[62, -0.8, -108]} rotY={2.72} stripeColor="#1e3a8a" scale={1.1} />
+      </group>
+      <group ref={motorboatRef} position={[-28, -0.78, -92]}>
+        <RealisticMotorboat position={[0, 0, 0]} rotY={0} />
       </group>
 
-      {/* ---- FULLY CONNECTED COASTAL CITY ROAD NETWORK (zero dead-end floating roads!) ---- */}
-      {/* 1. South Main Coastal Avenue (continuous East-West X: -170..+170 at Z = +36.5) */}
-      <mesh position={[0, gY + 0.03, 36.5]} receiveShadow>
-        <boxGeometry args={[340, 0.06, 11.2]} />
-        <meshStandardMaterial map={asphaltTex} roughness={0.88} />
+      {/* ---- 4-LANE SOUTH MAIN COASTAL AVENUE (Z = 39.0, 16.8m wide: 30.6..47.4, zero parked cars!) ---- */}
+      <mesh position={[0, gY + 0.03, SOUTH_AVE_Z]} receiveShadow>
+        <boxGeometry args={[380, 0.06, SOUTH_HALF_W * 2]} />
+        <meshStandardMaterial map={asphaltTex} roughness={0.86} />
       </mesh>
-      {/* Raised concrete sidewalks lining South Avenue (split cleanly around X = ±46 cross streets & center driveway!) */}
-      {[
-        [-110.6, 118.8],
-        [-23.2, 35.2],
-        [23.2, 35.2],
-        [110.6, 118.8],
-      ].map(([cx, w]) => (
-        <mesh key={`sn-${cx}`} position={[cx, gY + 0.075, 29.9]} receiveShadow>
+      {/* Solid white outer shoulder edge lines */}
+      {[SOUTH_AVE_Z - 7.8, SOUTH_AVE_Z + 7.8].map((ez) => (
+        <mesh key={ez} position={[0, roadTopY + 0.008, ez]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[380, 0.18]} />
+          <meshBasicMaterial color="#f8fafc" />
+        </mesh>
+      ))}
+      {/* Raised landscaped central median dividing 2 Eastbound & 2 Westbound lanes */}
+      {southMedianSegments.map(([mx, mw]) => (
+        <group key={`sm-${mx}`} position={[mx, gY + 0.09, SOUTH_AVE_Z]}>
+          <mesh receiveShadow castShadow>
+            <boxGeometry args={[mw, 0.14, 1.2]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.78} />
+          </mesh>
+          <mesh position={[0, 0.14, 0]}>
+            <boxGeometry args={[Math.max(0.5, mw - 0.6), 0.24, 0.72]} />
+            <meshStandardMaterial color="#3f8342" roughness={0.9} />
+          </mesh>
+        </group>
+      ))}
+      {/* South Ave North & South concrete sidewalks (split cleanly at cross streets & driveways!) */}
+      {southNorthSegments.map(([cx, w]) => (
+        <mesh key={`sn-${cx}`} position={[cx, gY + 0.075, 29.6]} receiveShadow>
           <boxGeometry args={[w, 0.08, 2.0]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.82} />
         </mesh>
       ))}
-      {[
-        [-110.6, 118.8],
-        [0, 81.6],
-        [110.6, 118.8],
-      ].map(([cx, w]) => (
-        <mesh key={`ss-${cx}`} position={[cx, gY + 0.075, 43.1]} receiveShadow>
+      {eastWestFullSplit.map(([cx, w]) => (
+        <mesh key={`ss-${cx}`} position={[cx, gY + 0.075, 48.4]} receiveShadow>
           <boxGeometry args={[w, 0.08, 2.0]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.82} />
         </mesh>
       ))}
 
-      {/* 2. North Waterfront Beach Road (continuous East-West X: -170..+170 at Z = -34.0) */}
-      <mesh position={[0, gY + 0.03, -34.0]} receiveShadow>
-        <boxGeometry args={[340, 0.06, 9.6]} />
-        <meshStandardMaterial map={asphaltTex} roughness={0.88} />
+      {/* ---- 4-LANE NORTH WATERFRONT BEACH ROAD (Z = -36.4, 14.4m wide: -43.6..-29.2) ---- */}
+      <mesh position={[0, gY + 0.03, NORTH_RD_Z]} receiveShadow>
+        <boxGeometry args={[380, 0.06, NORTH_HALF_W * 2]} />
+        <meshStandardMaterial map={asphaltTex} roughness={0.86} />
       </mesh>
-      {/* Continuous waterfront promenade sidewalk along seawall (North side of T-junctions) */}
-      <mesh position={[0, gY + 0.075, -39.9]} receiveShadow><boxGeometry args={[340, 0.08, 2.2]} /><meshStandardMaterial color="#d6d3cb" roughness={0.82} /></mesh>
-      {/* South sidewalk of Beach Road (split cleanly around X = ±46 intersections!) */}
-      {[
-        [-110.6, 118.8],
-        [0, 81.6],
-        [110.6, 118.8],
-      ].map(([cx, w]) => (
+      {[NORTH_RD_Z - 6.7, NORTH_RD_Z + 6.7].map((ez) => (
+        <mesh key={ez} position={[0, roadTopY + 0.008, ez]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[380, 0.16]} />
+          <meshBasicMaterial color="#f8fafc" />
+        </mesh>
+      ))}
+      {/* Double-yellow center divider skipping T-junctions */}
+      {eastWestFullSplit.map(([cx, w]) => (
+        <React.Fragment key={`ny-${cx}`}>
+          <mesh position={[cx, roadTopY + 0.008, NORTH_RD_Z - 0.16]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[w, 0.14]} /><meshBasicMaterial color="#facc15" /></mesh>
+          <mesh position={[cx, roadTopY + 0.008, NORTH_RD_Z + 0.16]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[w, 0.14]} /><meshBasicMaterial color="#facc15" /></mesh>
+        </React.Fragment>
+      ))}
+      {/* Continuous waterfront seawall promenade sidewalk */}
+      <mesh position={[0, gY + 0.075, -44.9]} receiveShadow><boxGeometry args={[380, 0.08, 2.6]} /><meshStandardMaterial color="#d6d3cb" roughness={0.82} /></mesh>
+      {/* South sidewalk of Beach Road (split around X = ±56!) */}
+      {eastWestFullSplit.map(([cx, w]) => (
         <mesh key={`ns-${cx}`} position={[cx, gY + 0.075, -28.2]} receiveShadow>
           <boxGeometry args={[w, 0.08, 2.0]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.82} />
         </mesh>
       ))}
 
-      {/* 3. TWO Connected North–South Cross Streets (X = -46 and X = +46) forming crisp T-junctions with Beach Road & 4-ways with South Ave! */}
-      {[-46, 46].map((rx) => (
+      {/* Dashed white lane dividers on BOTH 4-lane East-West avenues (skipping intersection boxes!) */}
+      {[-150, -132, -114, -96, -78, -36, -18, 0, 18, 36, 78, 96, 114, 132, 150].map((dx) => (
+        <React.Fragment key={`dl-${dx}`}>
+          <mesh position={[dx, roadTopY + 0.008, 34.5]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[6.0, 0.18]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+          <mesh position={[dx, roadTopY + 0.008, 43.5]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[6.0, 0.18]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+          <mesh position={[dx, roadTopY + 0.008, -40.0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[6.0, 0.16]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+          <mesh position={[dx, roadTopY + 0.008, -32.8]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[6.0, 0.16]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+        </React.Fragment>
+      ))}
+
+      {/* ---- TWO CONNECTED 4-LANE NORTH–SOUTH CROSS STREETS (X = -56 and X = +56) ---- */}
+      {[-CROSS_X, CROSS_X].map((rx) => (
         <group key={rx}>
-          {/* Continuous road segment from Beach Road North edge (-38.8) straight South into City (+125.5) */}
-          <mesh position={[rx, gY + 0.034, 43.35]} receiveShadow>
-            <boxGeometry args={[10.4, 0.062, 164.3]} />
-            <meshStandardMaterial map={asphaltTex} roughness={0.88} />
+          <mesh position={[rx, gY + 0.034, 43.2]} receiveShadow>
+            <boxGeometry args={[HALF_NS * 2, 0.062, 173.6]} />
+            <meshStandardMaterial map={asphaltTex} roughness={0.86} />
           </mesh>
-          {/* Pedestrian sidewalks connecting Beach Road (-27.2) to South Avenue (+28.9) along cross streets */}
-          <mesh position={[rx - 6.1, gY + 0.075, 0.85]} receiveShadow>
-            <boxGeometry args={[1.8, 0.08, 56.1]} />
-            <meshStandardMaterial color="#cbd5e1" roughness={0.82} />
-          </mesh>
-          {/* Outer sidewalk skips the West side staff parking bay (Z = 9.2..22.8) cleanly */}
-          {rx === 46 ? (
-            <mesh position={[rx + 6.1, gY + 0.075, 0.85]} receiveShadow>
-              <boxGeometry args={[1.8, 0.08, 56.1]} />
-              <meshStandardMaterial color="#cbd5e1" roughness={0.82} />
-            </mesh>
-          ) : (
-            <>
-              <mesh position={[rx + 6.1, gY + 0.075, -9.0]} receiveShadow>
-                <boxGeometry args={[1.8, 0.08, 36.4]} />
-                <meshStandardMaterial color="#cbd5e1" roughness={0.82} />
-              </mesh>
-              <mesh position={[rx + 6.1, gY + 0.075, 25.85]} receiveShadow>
-                <boxGeometry args={[1.8, 0.08, 6.1]} />
-                <meshStandardMaterial color="#cbd5e1" roughness={0.82} />
-              </mesh>
-            </>
-          )}
-          {/* Intersection crosswalk markings cleanly visible at open T-junction & 4-way asphalt */}
-          {[-28.2, 29.9, 43.1].map((cz) => (
-            <group key={cz}>
-              {[-3.2, -1.6, 0, 1.6, 3.2].map((ox) => (
-                <mesh key={ox} position={[rx + ox, gY + 0.072, cz]} rotation={[-Math.PI / 2, 0, 0]}>
-                  <planeGeometry args={[0.9, 1.8]} />
+          {/* Pedestrian sidewalks connecting Beach Rd (-27.2) to South Ave (+28.6) */}
+          <mesh position={[rx - HALF_NS - 0.9, gY + 0.075, 0.7]} receiveShadow><boxGeometry args={[1.8, 0.08, 55.8]} /><meshStandardMaterial color="#cbd5e1" roughness={0.82} /></mesh>
+          <mesh position={[rx + HALF_NS + 0.9, gY + 0.075, 0.7]} receiveShadow><boxGeometry args={[1.8, 0.08, 55.8]} /><meshStandardMaterial color="#cbd5e1" roughness={0.82} /></mesh>
+
+          {/* Double-yellow N-S center line on mid-block & South stretch */}
+          {[[-27.2, 30.6], [47.4, 128]].map(([z1, z2], si) => {
+            const len = z2 - z1;
+            const cz = (z1 + z2) / 2;
+            return (
+              <React.Fragment key={si}>
+                <mesh position={[rx - 0.15, roadTopY + 0.012, cz]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.14, len]} /><meshBasicMaterial color="#facc15" /></mesh>
+                <mesh position={[rx + 0.15, roadTopY + 0.012, cz]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.14, len]} /><meshBasicMaterial color="#facc15" /></mesh>
+              </React.Fragment>
+            );
+          })}
+          {/* Dashed N-S lane dividers */}
+          {[-20, -6, 8, 22, 56, 72, 88, 104].map((dz) => (
+            <React.Fragment key={`nsd-${dz}`}>
+              <mesh position={[rx - 3.4, roadTopY + 0.012, dz]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.16, 5.2]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+              <mesh position={[rx + 3.4, roadTopY + 0.012, dz]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.16, 5.2]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+            </React.Fragment>
+          ))}
+
+          {/* Zebra crosswalks & solid white stop bars at BOTH South 4-way & North T-junction */}
+          {[-28.2, 29.6, 48.4].map((cz) => (
+            <group key={`xw-${cz}`}>
+              {[-5.0, -3.3, -1.6, 0, 1.6, 3.3, 5.0].map((ox) => (
+                <mesh key={ox} position={[rx + ox, roadTopY + 0.014, cz]} rotation={[-Math.PI / 2, 0, 0]}>
+                  <planeGeometry args={[0.92, 1.9]} />
                   <meshBasicMaterial color="#f8fafc" />
                 </mesh>
               ))}
             </group>
           ))}
+          {[SOUTH_AVE_Z, NORTH_RD_Z].map((rz) => (
+            <React.Fragment key={`xwe-${rz}`}>
+              {[-HALF_NS - 1.0, HALF_NS + 1.0].map((ox) => (
+                <group key={ox}>
+                  {[-5.5, -3.6, -1.8, 0, 1.8, 3.6, 5.5].map((oz) => (
+                    <mesh key={oz} position={[rx + ox, roadTopY + 0.014, rz + oz]} rotation={[-Math.PI / 2, 0, 0]}>
+                      <planeGeometry args={[1.9, 0.92]} />
+                      <meshBasicMaterial color="#f8fafc" />
+                    </mesh>
+                  ))}
+                </group>
+              ))}
+            </React.Fragment>
+          ))}
+
+          {/* Solid white traffic-light STOP BARS approaching each intersection */}
+          <mesh position={[rx - HALF_NS - 3.6, roadTopY + 0.013, SOUTH_AVE_Z + 4.4]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.55, 7.6]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+          <mesh position={[rx + HALF_NS + 3.6, roadTopY + 0.013, SOUTH_AVE_Z - 4.4]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.55, 7.6]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+          <mesh position={[rx - HALF_NS - 3.6, roadTopY + 0.013, NORTH_RD_Z + 3.6]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.55, 6.6]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+          <mesh position={[rx + HALF_NS + 3.6, roadTopY + 0.013, NORTH_RD_Z - 3.6]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.55, 6.6]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+          <mesh position={[rx + 3.4, roadTopY + 0.013, NORTH_RD_Z + NORTH_HALF_W + 2.8]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[6.4, 0.55]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+          <mesh position={[rx + 3.4, roadTopY + 0.013, SOUTH_AVE_Z + SOUTH_HALF_W + 3.0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[6.4, 0.55]} /><meshBasicMaterial color="#f8fafc" /></mesh>
+          <mesh position={[rx - 3.4, roadTopY + 0.013, SOUTH_AVE_Z - SOUTH_HALF_W - 3.0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[6.4, 0.55]} /><meshBasicMaterial color="#f8fafc" /></mesh>
         </group>
       ))}
 
-      {/* Road center dashed lane markings (skipping intersection zones cleanly!) */}
-      {[-120, -96, -72, -26, -8, 8, 26, 72, 96, 120].map((dx) => (
-        <React.Fragment key={dx}>
-          <mesh position={[dx, gY + 0.068, 36.5]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[5.5, 0.24]} /><meshBasicMaterial color="#facc15" /></mesh>
-          <mesh position={[dx, gY + 0.068, -34.0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[5.5, 0.22]} /><meshBasicMaterial color="#f8fafc" /></mesh>
-        </React.Fragment>
-      ))}
+      {/* ---- LIVE SYNCHRONIZED TRAFFIC SIGNALS AT ALL 4 INTERSECTIONS ---- */}
+      <IntersectionTrafficSignals center={[-CROSS_X, SOUTH_AVE_Z]} groundY={gY} halfNS={HALF_NS} halfEW={SOUTH_HALF_W} />
+      <IntersectionTrafficSignals center={[CROSS_X, SOUTH_AVE_Z]} groundY={gY} halfNS={HALF_NS} halfEW={SOUTH_HALF_W} />
+      <IntersectionTrafficSignals center={[-CROSS_X, NORTH_RD_Z]} groundY={gY} halfNS={HALF_NS} halfEW={NORTH_HALF_W} tJunction />
+      <IntersectionTrafficSignals center={[CROSS_X, NORTH_RD_Z]} groundY={gY} halfNS={HALF_NS} halfEW={NORTH_HALF_W} tJunction />
 
-      {/* 4. Connected Campus Entry Driveway & Side Parking Apron branching directly off South Avenue! */}
-      <mesh position={[0, gY + 0.032, 28.2]} receiveShadow>
-        <boxGeometry args={[11.2, 0.056, 5.4]} />
+      {/* ---- LIVE CRUISING TRAFFIC (respecting red lights on the 4-lane roads!) ---- */}
+      <LiveMovingTraffic roadY={roadTopY + 0.005} evening={isEvening} quality={quality} />
+
+      {/* ---- DEDICATED OFF-ROAD CAMPUS PARKING LOT (Cars, Motorbikes & Bicycles!) ---- */}
+      <group>
+        {/* Main paved asphalt parking deck: X = -47.4..-32.1, Z = -14.0..+28.6 */}
+        <mesh position={[-39.75, gY + 0.032, 7.3]} receiveShadow>
+          <boxGeometry args={[15.3, 0.06, 42.6]} />
+          <meshStandardMaterial map={asphaltTex} roughness={0.88} />
+        </mesh>
+        {/* Connecting driveway apron cleanly entering from South Avenue (X = -43.2..-35.6, Z = 28.6..30.6) */}
+        <mesh position={[-39.4, gY + 0.031, 29.6]} receiveShadow>
+          <boxGeometry args={[7.6, 0.058, 2.0]} />
+          <meshStandardMaterial map={asphaltTex} roughness={0.88} />
+        </mesh>
+        {/* Entry yellow divider stripe */}
+        <mesh position={[-39.4, lotTopY + 0.005, 28.2]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.16, 4.4]} /><meshBasicMaterial color="#facc15" /></mesh>
+        {/* Low perimeter hedge borders & curbs framing the parking lot cleanly */}
+        <mesh position={[-39.75, gY + 0.16, -14.2]}><boxGeometry args={[15.4, 0.24, 0.42]} /><meshStandardMaterial color="#cbd5e1" roughness={0.8} /></mesh>
+        <mesh position={[-39.75, gY + 0.36, -14.2]}><boxGeometry args={[14.6, 0.38, 0.36]} /><meshStandardMaterial color="#3b7d39" roughness={0.9} /></mesh>
+        <mesh position={[-47.2, gY + 0.16, 7.3]}><boxGeometry args={[0.38, 0.24, 42.4]} /><meshStandardMaterial color="#cbd5e1" roughness={0.8} /></mesh>
+        <mesh position={[-32.25, gY + 0.16, 5.2]}><boxGeometry args={[0.38, 0.24, 38.2]} /><meshStandardMaterial color="#cbd5e1" roughness={0.8} /></mesh>
+
+        {/* Illuminated "P  STAFF & VISITOR PARKING" monument sign */}
+        <group position={[-44.8, gY + 0.06, 26.6]}>
+          <mesh position={[0, 1.0, 0]} castShadow><boxGeometry args={[2.5, 1.9, 0.24]} /><meshStandardMaterial color="#1e293b" roughness={0.42} /></mesh>
+          <mesh position={[-0.78, 1.25, 0.13]}><planeGeometry args={[0.68, 0.68]} /><meshStandardMaterial color="#0284c7" emissive="#0ea5e9" emissiveIntensity={0.4} /></mesh>
+          <Text position={[-0.78, 1.25, 0.145]} fontSize={0.46} color="#ffffff" anchorX="center" anchorY="middle">P</Text>
+          <Text position={[0.35, 1.38, 0.145]} fontSize={0.18} color="#f8fafc" anchorX="center" anchorY="middle">STAFF &amp;</Text>
+          <Text position={[0.35, 1.12, 0.145]} fontSize={0.18} color="#7dd3fc" anchorX="center" anchorY="middle">VISITOR</Text>
+          <Text position={[0, 0.62, 0.145]} fontSize={0.15} color="#cbd5e1" anchorX="center" anchorY="middle">CARS • BIKES • EV</Text>
+        </group>
+
+        {/* 8 Perpendicular Car Parking Stalls (white dividers + wheel stops + accessible & EV pads!) */}
+        {[22.8, 19.6, 16.4, 13.2, 10.0, 6.8, 3.6, 0.4, -2.8].map((sz) => (
+          <mesh key={sz} position={[-43.55, lotTopY + 0.004, sz]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[6.4, 0.14]} />
+            <meshBasicMaterial color="#f8fafc" />
+          </mesh>
+        ))}
+        {/* Accessible blue bay tint (Z = 21.2) */}
+        <mesh position={[-43.55, lotTopY + 0.003, 21.2]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[6.3, 3.04]} />
+          <meshBasicMaterial color="#0284c7" transparent opacity={0.34} />
+        </mesh>
+        {/* EV Charging Stall green outline + Pedestal Charger (Z = 18.0) */}
+        <mesh position={[-43.55, lotTopY + 0.003, 18.0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[6.3, 3.04]} />
+          <meshBasicMaterial color="#10b981" transparent opacity={0.28} />
+        </mesh>
+        <group position={[-46.65, lotTopY, 18.0]}>
+          <mesh position={[0, 0.68, 0]} castShadow><boxGeometry args={[0.38, 1.36, 0.36]} /><meshStandardMaterial color="#f8fafc" roughness={0.4} /></mesh>
+          <mesh position={[0.2, 0.92, 0]}><boxGeometry args={[0.04, 0.34, 0.24]} /><meshStandardMaterial color="#10b981" emissive="#10b981" emissiveIntensity={1.4} /></mesh>
+        </group>
+
+        {/* Concrete wheel stops in every car stall */}
+        {LOT_CARS.map((c) => (
+          <mesh key={`ws-${c.z}`} position={[-45.85, lotTopY + 0.075, c.z]} castShadow>
+            <boxGeometry args={[0.2, 0.15, 1.75]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.85} />
+          </mesh>
+        ))}
+        {/* Realistic Parked Cars inside dedicated stalls */}
+        {LOT_CARS.map((c) => (
+          <RealisticCar
+            key={`car-${c.z}`}
+            position={[-43.3, lotTopY, c.z]}
+            rotY={Math.PI / 2}
+            color={c.color}
+            variant={c.variant}
+            evening={isEvening}
+          />
+        ))}
+
+        {/* Dedicated Motorcycle / Motorbike Bay (Z = -8.6..-3.4) */}
+        <mesh position={[-43.55, lotTopY + 0.003, -6.0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[6.2, 5.0]} />
+          <meshBasicMaterial color="#eab308" transparent opacity={0.22} />
+        </mesh>
+        {[-3.4, -4.8, -6.0, -7.2, -8.6].map((mz) => (
+          <mesh key={mz} position={[-43.55, lotTopY + 0.004, mz]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[6.2, 0.1]} />
+            <meshBasicMaterial color="#facc15" />
+          </mesh>
+        ))}
+        <Text position={[-40.75, lotTopY + 0.015, -6.0]} rotation={[-Math.PI / 2, 0, Math.PI / 2]} fontSize={0.55} color="#facc15" anchorX="center" anchorY="middle">
+          MOTORBIKES
+        </Text>
+        {LOT_MOTORCYCLES.map((m) => (
+          <RealisticMotorcycle key={`moto-${m.z}`} position={[-43.7, lotTopY, m.z]} rotY={Math.PI / 2 - 0.18} color={m.color} />
+        ))}
+
+        {/* Dedicated Covered Bicycle Rack Shelter (Z = -13.4..-9.4) */}
+        <group position={[-43.6, lotTopY, -11.45]}>
+          {/* Steel canopy posts + translucent glass/polycarbonate roof */}
+          {[[-2.6, -1.55], [2.6, -1.55], [-2.6, 1.55], [2.6, 1.55]].map(([px, pz], i) => (
+            <mesh key={i} position={[px, 1.05, pz]} castShadow>
+              <cylinderGeometry args={[0.055, 0.055, 2.1, 8]} />
+              <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.35} />
+            </mesh>
+          ))}
+          <mesh position={[0, 2.15, 0]} rotation={[0.06, 0, 0]} castShadow>
+            <boxGeometry args={[5.8, 0.08, 3.6]} />
+            <meshStandardMaterial color="#38bdf8" transparent opacity={0.32} roughness={0.14} metalness={0.45} depthWrite={false} />
+          </mesh>
+          <mesh position={[0, 2.12, -1.78]}><boxGeometry args={[5.85, 0.12, 0.08]} /><meshStandardMaterial color="#1e293b" metalness={0.6} /></mesh>
+          <mesh position={[0, 2.12, 1.78]}><boxGeometry args={[5.85, 0.12, 0.08]} /><meshStandardMaterial color="#1e293b" metalness={0.6} /></mesh>
+          {/* Stainless U-rack hoops */}
+          {[-1.7, -0.85, 0, 0.85, 1.7].map((rz) => (
+            <mesh key={rz} position={[-0.25, 0.42, rz]} rotation={[0, Math.PI / 2, 0]}>
+              <torusGeometry args={[0.38, 0.025, 6, 16, Math.PI]} />
+              <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.22} />
+            </mesh>
+          ))}
+        </group>
+        {LOT_BICYCLES.map((b) => (
+          <RealisticBicycle key={`bike-${b.z}`} position={[-43.4, lotTopY, b.z]} rotY={Math.PI / 2} color={b.color} />
+        ))}
+
+        {/* Parking lot ambient pole lights */}
+        <StreetLamp position={[-33.0, lotTopY, 22.0]} rotY={-Math.PI / 2} lit={lampsLit} />
+        <StreetLamp position={[-33.0, lotTopY, 2.0]} rotY={-Math.PI / 2} lit={lampsLit} />
+      </group>
+
+      {/* Main Executive Campus Entry Apron (strictly pedestrian/drop-off plaza link, ZERO parked cars!) */}
+      <mesh position={[0, gY + 0.032, 28.05]} receiveShadow>
+        <boxGeometry args={[11.2, 0.056, 5.1]} />
         <meshStandardMaterial color="#d9d4c9" roughness={0.78} />
       </mesh>
       {[-3, -1.5, 0, 1.5, 3].map((cx) => (
-        <mesh key={cx} position={[cx, gY + 0.069, 29.8]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.9, 2.0]} />
+        <mesh key={cx} position={[cx, roadTopY + 0.011, 29.6]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.9, 1.9]} />
           <meshBasicMaterial color="#f8fafc" />
         </mesh>
       ))}
-      {/* Connected West side staff parking bay branching flush off East curb of West Cross Street (X = -40.8) */}
-      <mesh position={[-37.8, gY + 0.031, 16.0]} receiveShadow>
-        <boxGeometry args={[5.98, 0.056, 13.6]} />
-        <meshStandardMaterial map={asphaltTex} roughness={0.9} />
-      </mesh>
 
-      {/* Streetlamps lining connected avenues */}
-      {[-32, -16, 16, 32].map((lx) => (
+      {/* Streetlamps lining both 4-lane avenues */}
+      {[-34, -14, 14, 34].map((lx) => (
         <React.Fragment key={lx}>
-          <StreetLamp position={[lx, gY + 0.08, 30.0]} rotY={0} lit={lampsLit} />
-          <StreetLamp position={[lx, gY + 0.08, -39.6]} rotY={0} lit={lampsLit} />
+          <StreetLamp position={[lx, gY + 0.08, 29.4]} rotY={0} lit={lampsLit} />
+          <StreetLamp position={[lx, gY + 0.08, 48.6]} rotY={Math.PI} lit={lampsLit} />
+          <StreetLamp position={[lx, gY + 0.08, -44.8]} rotY={0} lit={lampsLit} />
         </React.Fragment>
-      ))}
-
-      {PARKED_CARS.map(([cx, cz, col, rot], idx) => (
-        <ParkedCar key={idx} position={[cx, cz]} color={col} rotY={rot} evening={isEvening} />
       ))}
 
       {/* ---- SOLID RAISED TRAVERTINE STONE PLAZA TERRACE ---- */}
@@ -555,7 +828,7 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         <boxGeometry args={[64, pY - gY + 0.06, 48]} />
         <meshStandardMaterial map={plazaTex} roughness={0.8} />
       </mesh>
-      {/* Non-overlapping Wooden Patio Decks flanking East & North glass (zero overlap with plaza or sidewalk!) */}
+      {/* Non-overlapping Wooden Patio Decks */}
       <mesh position={[34.86, gY + 0.05, 1.52]} receiveShadow>
         <boxGeometry args={[5.64, 0.14, 47.96]} />
         <meshStandardMaterial color="#c29a6c" roughness={0.76} />
@@ -565,7 +838,7 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         <meshStandardMaterial color="#c29a6c" roughness={0.76} />
       </mesh>
 
-      {/* Non-overlapping architectural entrance steps strictly outside foundation slab (Z >= 19.42) */}
+      {/* Non-overlapping entrance steps */}
       <mesh position={[0, -0.17, 21.67]} receiveShadow><boxGeometry args={[9.4, 0.12, 1.5]} /><meshStandardMaterial color="#d9d4c9" roughness={0.76} /></mesh>
       <mesh position={[0, -0.125, 20.16]} receiveShadow><boxGeometry args={[9.4, 0.21, 1.48]} /><meshStandardMaterial color="#e5e0d5" roughness={0.72} /></mesh>
       <mesh position={[0, -0.008, 20.16]}><boxGeometry args={[4.6, 0.016, 0.88]} /><meshStandardMaterial color="#334155" roughness={0.95} polygonOffset polygonOffsetFactor={-1} /></mesh>
@@ -620,26 +893,22 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         <ShadeTree key={i} position={[tx, gY, tz]} scale={s} shade={sh} />
       ))}
 
-      {/* Realistic Neighboring Modern City Blocks & Skyline (on West, East & South land!) */}
+      {/* ---- REALISTIC MULTI-TIER COASTAL CITY ARCHITECTURE ---- */}
       <group>
-        {NEIGHBOR_BUILDINGS.map(([x, z, w, h, d, tint], i) => (
-          <group key={i} position={[x, gY + h / 2, z]}>
-            <mesh>
-              <boxGeometry args={[w, h, d]} />
-              <meshStandardMaterial
-                color={isEvening ? '#cbd5e1' : tint}
-                map={towerTex}
-                emissiveMap={isEvening ? towerTex : undefined}
-                emissive={isEvening ? '#fbbf24' : '#000000'}
-                emissiveIntensity={isEvening ? 0.4 : 0}
-                roughness={0.5}
-              />
-            </mesh>
-            <mesh position={[0, h / 2 + 0.9, 0]}>
-              <boxGeometry args={[w * 0.72, 1.8, d * 0.72]} />
-              <meshStandardMaterial color={isEvening ? '#334155' : '#94a3b8'} roughness={0.45} />
-            </mesh>
-          </group>
+        {NEIGHBOR_BUILDINGS.map((b, i) => (
+          <RealisticBuilding
+            key={i}
+            position={b.pos}
+            width={b.size[0]}
+            height={b.size[1]}
+            depth={b.size[2]}
+            style={b.style}
+            accent={b.accent}
+            wallColor={b.wallColor}
+            windowTex={towerTex}
+            isEvening={isEvening}
+            groundY={gY}
+          />
         ))}
       </group>
     </group>

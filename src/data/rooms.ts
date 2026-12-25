@@ -35,9 +35,9 @@ export const ROOM_PRESETS: RoomPreset[] = [
     id: 'full',
     label: 'Full Office',
     shortLabel: 'Full Office',
-    position: [26, 27, 45],
-    target: [0, 0.8, 0.5],
-    description: 'Bird-eye architectural view of the grand 56m×38m sunlit campus',
+    position: [28, 32, 62],
+    target: [-6, 0.8, 4],
+    description: 'Bird-eye architectural view of the grand campus, parking lot, 4-lane roads, and oceanfront',
   },
   {
     id: 'boss',
