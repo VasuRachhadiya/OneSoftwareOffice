@@ -386,13 +386,13 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         )}
       </group>
 
-      {/* Wooden Beachfront Boardwalk Promenade flanking the office */}
-      <mesh position={[0, sY + 0.05, -26.4]} receiveShadow>
-        <boxGeometry args={[76, 0.14, 5.2]} />
+      {/* Non-overlapping Wooden Beachfront Boardwalk Promenade flanking North & East plaza edges */}
+      <mesh position={[0.84, sY + 0.05, -26.38]} receiveShadow>
+        <boxGeometry args={[73.68, 0.14, 5.24]} />
         <meshStandardMaterial color="#c29a6c" roughness={0.76} />
       </mesh>
-      <mesh position={[33.8, sY + 0.05, -1]} receiveShadow>
-        <boxGeometry args={[6.2, 0.14, 52]} />
+      <mesh position={[34.88, sY + 0.05, 0.9]} receiveShadow>
+        <boxGeometry args={[5.6, 0.14, 49.2]} />
         <meshStandardMaterial color="#c29a6c" roughness={0.76} />
       </mesh>
 
