@@ -58,6 +58,13 @@ export const SculptedFace: React.FC<{
         <sphereGeometry args={[0.018, 8, 8]} />
         <meshStandardMaterial color={skinColor} roughness={0.72} />
       </mesh>
+      {/* Soft natural rosy cheek warmth for youthful friendly look */}
+      {[-0.098, 0.098].map((cx) => (
+        <mesh key={`ck-${cx}`} position={[cx, -0.025, 0.143]} scale={[1.15, 0.65, 0.35]}>
+          <sphereGeometry args={[0.028, 8, 6]} />
+          <meshBasicMaterial color="#e88d7c" transparent opacity={0.18} />
+        </mesh>
+      ))}
       {/* Warm natural smile / focused mouth */}
       <mesh position={[0, expression === 'focused' ? -0.056 : -0.044, 0.163]} rotation={[0, 0, mouthRot]}>
         <torusGeometry args={[0.036, 0.006, 6, 14, mouthArc]} />
@@ -152,30 +159,41 @@ export const RoundedHair: React.FC<{
         </group>
       );
     case 'executive':
-      /* Sharp masculine short-fade / swept quiff boy haircut — high sides, exposed ears & neck! */
+      /* Handsome, natural layered modern young-men's haircut (23yo founder textured crop-quiff!) */
       return (
         <group>
-          {/* Close-cropped top crown sitting strictly HIGH on head (never wraps low like a bob!) */}
-          <mesh position={[0, 0.125, -0.01]} scale={[0.92, 0.44, 0.94]}>
-            <sphereGeometry args={[0.17, 14, 10]} />
+          {/* Seamless tapered dark crown/back skull cap hugging the head cleanly (never a floating slab!) */}
+          <mesh position={[0, 0.056, -0.032]} scale={[0.985, 0.88, 0.99]}>
+            <sphereGeometry args={[0.175, 18, 14]} />
             <meshStandardMaterial color={color} roughness={0.78} />
           </mesh>
-          {/* Tapered back upper hairline */}
-          <mesh position={[0, 0.085, -0.105]} scale={[0.88, 0.56, 0.55]}>
-            <sphereGeometry args={[0.145, 12, 8]} />
-            <meshStandardMaterial color={color} roughness={0.82} />
-          </mesh>
-          {/* Short clean side fades stopping above ears */}
-          {[-0.148, 0.148].map((sx) => (
-            <mesh key={sx} position={[sx, 0.068, -0.01]} scale={[0.25, 0.5, 0.65]}>
-              <sphereGeometry args={[0.11, 8, 8]} />
-              <meshStandardMaterial color={color} roughness={0.85} />
+          {/* Clean short-faded temples stopping cleanly above the ears */}
+          {[-0.146, 0.146].map((sx) => (
+            <mesh key={sx} position={[sx, 0.042, -0.008]} scale={[0.3, 0.62, 0.68]}>
+              <sphereGeometry args={[0.125, 10, 8]} />
+              <meshStandardMaterial color={color} roughness={0.82} />
             </mesh>
           ))}
-          {/* Styled modern swept-up front quiff volume */}
-          <mesh position={[0.015, 0.178, 0.055]} rotation={[-0.22, -0.12, -0.08]} scale={[1.1, 0.58, 0.86]}>
-            <capsuleGeometry args={[0.065, 0.11, 4, 8]} />
+          {/* Textured layered front sweep / modern soft side-part locks sitting flush on upper forehead */}
+          <mesh position={[-0.045, 0.148, 0.068]} rotation={[0.18, -0.24, 0.22]} scale={[1.12, 0.62, 0.88]}>
+            <sphereGeometry args={[0.072, 12, 10]} />
             <meshStandardMaterial color={color} roughness={0.72} />
+          </mesh>
+          <mesh position={[0.022, 0.162, 0.066]} rotation={[0.12, -0.18, 0.12]} scale={[1.15, 0.65, 0.92]}>
+            <sphereGeometry args={[0.078, 12, 10]} />
+            <meshStandardMaterial color={color} roughness={0.7} />
+          </mesh>
+          <mesh position={[0.088, 0.144, 0.052]} rotation={[0.16, 0.26, -0.24]} scale={[1.05, 0.6, 0.84]}>
+            <sphereGeometry args={[0.068, 12, 10]} />
+            <meshStandardMaterial color={color} roughness={0.72} />
+          </mesh>
+          <mesh position={[-0.015, 0.155, -0.01]} rotation={[-0.14, -0.15, 0.08]} scale={[1.38, 0.62, 1.05]}>
+            <sphereGeometry args={[0.09, 12, 10]} />
+            <meshStandardMaterial color={color} roughness={0.74} />
+          </mesh>
+          <mesh position={[0.068, 0.132, -0.045]} rotation={[-0.22, 0.22, -0.18]} scale={[1.08, 0.6, 0.92]}>
+            <sphereGeometry args={[0.075, 10, 8]} />
+            <meshStandardMaterial color={color} roughness={0.76} />
           </mesh>
         </group>
       );
@@ -523,20 +541,21 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
           </mesh>
 
           <RoundedHair style={ap.hairStyle} color={ap.hairColor} />
+          {/* Natural sculpted ears peeking beneath short masculine haircuts (makes 23yo Boss look crisp & real!) */}
+          {(ap.hairStyle === 'executive' || ap.hairStyle === 'fade' || ap.hairStyle === 'spiky') &&
+            [-0.172, 0.172].map((ex) => (
+              <mesh key={`ear-${ex}`} position={[ex, -0.008, -0.008]} scale={[0.45, 1.0, 0.72]}>
+                <sphereGeometry args={[0.044, 8, 8]} />
+                <meshStandardMaterial color={ap.skinTone} roughness={0.68} />
+              </mesh>
+            ))}
           <SculptedFace
             headRadius={0.175}
             skinColor={ap.skinTone}
             browColor={ap.hairColor}
             expression={runtime.expression}
-            mustache={profile.id === 'doorman' || profile.id === 'boss'}
+            mustache={profile.id === 'doorman'}
           />
-          {profile.id === 'boss' && (
-            /* Clean subtle trimmed jawline stubble for Vasu Rachhadiya */
-            <mesh position={[0, -0.082, 0.08]} scale={[0.92, 0.42, 0.72]}>
-              <sphereGeometry args={[0.14, 12, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55]} />
-              <meshStandardMaterial color="#1f1612" roughness={0.92} transparent opacity={0.42} />
-            </mesh>
-          )}
 
           {ap.accessories.includes('glasses') && <WireframeGlasses />}
 

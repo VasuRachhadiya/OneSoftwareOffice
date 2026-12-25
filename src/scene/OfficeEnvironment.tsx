@@ -14,7 +14,7 @@ import {
 import {
   RealisticBicycle,
   RealisticCar,
-  RealisticMotorboat,
+  RealisticCruiseShip,
   RealisticMotorcycle,
   RealisticYacht,
 } from './CoastalVehicles';
@@ -405,10 +405,19 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
       });
     }
     if (motorboatRef.current) {
-      motorboatRef.current.position.x += delta * 4.4;
-      if (motorboatRef.current.position.x > 125) motorboatRef.current.position.x = -125;
-      motorboatRef.current.position.y = -0.73 + Math.sin(t * 1.8) * 0.06;
-      motorboatRef.current.rotation.z = Math.sin(t * 1.6) * 0.025;
+      // Smooth continuous scenic round-trip oval loop on the open sea (NEVER disappears or teleports!)
+      const angle = t * 0.14;
+      const rx = 64;
+      const rz = 15;
+      const cx = Math.cos(angle) * rx;
+      const cz = -118 + Math.sin(angle) * rz;
+      const vx = -Math.sin(angle) * rx;
+      const vz = Math.cos(angle) * rz;
+      motorboatRef.current.position.set(cx, -0.72 + Math.sin(t * 1.4) * 0.08, cz);
+      motorboatRef.current.rotation.y = Math.atan2(-vz, vx);
+      // Gentle realistic ocean roll + subtle banking on turns
+      motorboatRef.current.rotation.x = Math.sin(angle) * 0.025 + Math.cos(t * 1.1) * 0.014;
+      motorboatRef.current.rotation.z = Math.sin(t * 0.95) * 0.012;
     }
   });
 
@@ -522,14 +531,15 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         <BeachUmbrella key={i} pos={[bx, bz]} color={col} tilt={tilt} y={-0.5} />
       ))}
 
-      {/* Realistic Coastal Sailing Yachts & Cruising Motorboat floating cleanly at sea level */}
+      {/* Realistic Sailing Yachts moored cleanly outside the cruise ship loop */}
       <group ref={boatsRef}>
-        <RealisticYacht position={[-46, -0.74, -104]} rotY={0.35} stripeColor="#0284c7" scale={1.15} />
-        <RealisticYacht position={[12, -0.74, -124]} rotY={-0.28} stripeColor="#0f766e" scale={1.25} />
-        <RealisticYacht position={[62, -0.74, -108]} rotY={2.72} stripeColor="#1e3a8a" scale={1.1} />
+        <RealisticYacht position={[-88, -0.74, -124]} rotY={0.35} stripeColor="#0284c7" scale={1.15} />
+        <RealisticYacht position={[18, -0.74, -156]} rotY={-0.28} stripeColor="#0f766e" scale={1.25} />
+        <RealisticYacht position={[90, -0.74, -118]} rotY={2.72} stripeColor="#1e3a8a" scale={1.1} />
       </group>
-      <group ref={motorboatRef} position={[-28, -0.73, -92]}>
-        <RealisticMotorboat position={[0, 0, 0]} rotY={0} />
+      {/* Luxury Coastal Cruise Ship gliding smoothly in a continuous round-trip oval loop */}
+      <group ref={motorboatRef} position={[64, -0.72, -118]}>
+        <RealisticCruiseShip evening={isEvening} />
       </group>
 
       {/* ---- 4-LANE SOUTH MAIN COASTAL AVENUE (Z = 39.0, 16.8m wide: 30.6..47.4, zero parked cars!) ---- */}

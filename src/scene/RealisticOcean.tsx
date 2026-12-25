@@ -109,9 +109,11 @@ export const RealisticOcean: React.FC<RealisticOceanProps> = ({
         uShallow: { value: new THREE.Color('#28b9c6') },
         uMid: { value: new THREE.Color('#0284c7') },
         uDeep: { value: new THREE.Color('#08385f') },
+        uSkyTop: { value: new THREE.Color('#2563eb') },
+        uSkyMid: { value: new THREE.Color('#60a5fa') },
         uSkyHorizon: { value: new THREE.Color('#c4e7ff') },
         uSunColor: { value: new THREE.Color('#fffbeb') },
-        uSunPos: { value: new THREE.Vector3(...sunPos) },
+        uSunDir: { value: new THREE.Vector3(0.32, 0.34, -0.88).normalize() },
         uGlintPower: { value: 2.2 },
         uFoamAlpha: { value: 0.9 },
       },
@@ -150,15 +152,17 @@ export const RealisticOcean: React.FC<RealisticOceanProps> = ({
         uniform vec3 uShallow;
         uniform vec3 uMid;
         uniform vec3 uDeep;
+        uniform vec3 uSkyTop;
+        uniform vec3 uSkyMid;
         uniform vec3 uSkyHorizon;
         uniform vec3 uSunColor;
-        uniform vec3 uSunPos;
+        uniform vec3 uSunDir;
         uniform float uGlintPower;
         uniform float uFoamAlpha;
         varying vec3 vWorldPos;
         varying float vDepth;
 
-        // 4 rotated non-axis-aligned wave octaves -> silky natural ocean surface, zero grid striping!
+        // 5 rotated non-axis-aligned wave octaves -> silky natural ocean surface, zero grid striping!
         float waveHeight(vec2 p, float t) {
           float h = 0.0;
           h += sin(dot(p, vec2(0.14, 0.24)) + t * 1.22) * 0.42;
@@ -169,11 +173,24 @@ export const RealisticOcean: React.FC<RealisticOceanProps> = ({
           return h;
         }
 
+        // Real sky-dome + soft drifting cloud reflection sampled along reflected view vector R
+        vec3 sampleSkyReflection(vec3 R, float t) {
+          float elev = clamp(R.y, 0.0, 1.0);
+          vec3 sky = mix(uSkyHorizon, uSkyMid, smoothstep(0.0, 0.26, elev));
+          sky = mix(sky, uSkyTop, smoothstep(0.24, 0.78, elev));
+          // Drifting wispy soft cloud bands mirrored across the water surface
+          vec2 cuv = R.xz / max(0.14, elev + 0.14);
+          float c1 = sin(cuv.x * 1.15 - t * 0.045) * cos(cuv.y * 0.85 + 0.6);
+          float c2 = sin(cuv.x * 2.3 + cuv.y * 1.7 - t * 0.06);
+          float cloudMask = smoothstep(0.32, 0.82, c1 * 0.65 + c2 * 0.35) * (1.0 - smoothstep(0.55, 0.95, elev));
+          sky = mix(sky, vec3(0.98, 0.99, 1.0), cloudMask * 0.38 * uFoamAlpha);
+          return sky;
+        }
+
         void main() {
           vec2 p = vWorldPos.xz;
           float sc = sin(p.x * 0.035) * 1.4 + cos(p.x * 0.075) * 0.6;
           float dFromWall = uBeachStartZ - (p.y + sc);
-          // Match exact JS seabed formula for pixel-crisp shoreline depth!
           float bedY = dFromWall < 22.0
             ? -0.40 - (dFromWall / 22.0) * 0.16
             : dFromWall < 32.0
@@ -190,29 +207,34 @@ export const RealisticOcean: React.FC<RealisticOceanProps> = ({
           float h0 = waveHeight(p, uTime);
           float hx = waveHeight(p + vec2(eps, 0.0), uTime);
           float hz = waveHeight(p + vec2(0.0, eps), uTime);
-          vec3 N = normalize(vec3(-(hx - h0) * 0.92, 1.0, -(hz - h0) * 0.92));
+          vec3 N = normalize(vec3(-(hx - h0) * 0.95, 1.0, -(hz - h0) * 0.95));
 
           vec3 V = normalize(cameraPosition - vWorldPos);
-          // Real-world Schlick Fresnel reflecting sky & sun off grazing wave angles
-          float ndotv = clamp(dot(N, V), 0.0, 1.0);
-          float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 4.0);
+          vec3 R = reflect(-V, N);
 
-          // Natural Beer-Lambert shallow-to-deep ocean absorption tint
+          // Real-world Schlick Fresnel reflecting exact sky dome, horizon haze & drifting clouds
+          float ndotv = clamp(dot(N, V), 0.0, 1.0);
+          float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 3.6);
+          vec3 skyRefl = sampleSkyReflection(R, uTime);
+
+          // Natural Beer-Lambert shallow-to-deep ocean absorption + subtle shallow sun caustics shimmer
           vec3 waterCol = mix(uShallow, uMid, smoothstep(0.05, 0.95, depth));
           waterCol = mix(waterCol, uDeep, smoothstep(0.85, 2.8, depth));
+          float caustic = pow(max(0.0, sin(dot(p, vec2(0.95, 0.72)) + uTime * 1.8) * sin(dot(p, vec2(-0.78, 1.12)) - uTime * 1.4)), 3.0);
+          waterCol += uShallow * caustic * 0.34 * (1.0 - smoothstep(0.25, 1.15, depth));
 
-          // Mirror sky horizon naturally via Fresnel
-          vec3 skyRefl = mix(uSkyHorizon, uSunColor * 0.95, 0.18);
-          vec3 col = mix(waterCol, skyRefl, clamp(fresnel * 0.72, 0.0, 0.8));
+          vec3 col = mix(waterCol, skyRefl, clamp(fresnel * 0.78 + 0.05, 0.0, 0.86));
 
-          // Real-world directional SUN GLITTER ROAD pointing straight toward the visible sun sphere!
-          vec3 L = normalize(uSunPos - vWorldPos);
+          // Real-world parallel-ray directional sun reflection & stretched shimmering glitter road!
+          vec3 L = normalize(uSunDir);
           vec3 H = normalize(L + V);
           float ndoth = max(dot(N, H), 0.0);
-          float sunHalo = pow(ndoth, 28.0) * 0.42 * uGlintPower;
-          float sunGlint = pow(ndoth, 180.0) * 1.45 * uGlintPower;
-          float sunSpark = pow(ndoth, 520.0) * 2.6 * uGlintPower;
-          col += uSunColor * (sunHalo + sunGlint + sunSpark);
+          float sunReflAlign = max(dot(R, L), 0.0);
+          float sunBroad = pow(sunReflAlign, 10.0) * 0.28 * uGlintPower;
+          float sunPath = pow(ndoth, 36.0) * 0.55 * uGlintPower;
+          float sunGlint = pow(ndoth, 180.0) * 1.65 * uGlintPower;
+          float sunSpark = pow(ndoth, 640.0) * 3.1 * uGlintPower;
+          col += uSunColor * (sunBroad + sunPath + sunGlint + sunSpark);
 
           // Subtle natural whitecap shimmer on taller offshore wave crests
           float crest = smoothstep(0.68, 0.98, h0) * smoothstep(0.45, 1.5, depth);
@@ -227,7 +249,6 @@ export const RealisticOcean: React.FC<RealisticOceanProps> = ({
           float foam = clamp(shoreLip + rollerWave, 0.0, 0.92);
           col = mix(col, vec3(0.95, 0.98, 1.0), foam);
 
-          // Crystal clear shallow feathering directly over the visible wet sand slope
           float alpha = smoothstep(0.0, 0.22, depth);
           alpha = mix(alpha, 0.98, smoothstep(0.25, 1.0, depth));
           gl_FragColor = vec4(col, alpha);
@@ -238,31 +259,35 @@ export const RealisticOcean: React.FC<RealisticOceanProps> = ({
 
   material.uniforms.uBeachStartZ.value = beachStartZ;
   material.uniforms.uWaterY.value = waterY;
-  material.uniforms.uSunPos.value.set(sunPos[0], sunPos[1], sunPos[2]);
+  // Use true parallel sun/moon direction matching azimuth of visible sun sphere,
+  // with realistic optical grazing elevation for visible sparkling reflections across the sea!
+  material.uniforms.uSunDir.value
+    .set(sunPos[0], Math.max(24, sunPos[1] * 0.42), sunPos[2])
+    .normalize();
+  material.uniforms.uSkyTop.value.set(lighting.skyTop);
+  material.uniforms.uSkyMid.value.set(lighting.skyMid);
+  material.uniforms.uSkyHorizon.value.set(lighting.skyHorizon);
 
   if (isEvening) {
     material.uniforms.uShallow.value.set('#145a73');
     material.uniforms.uMid.value.set('#0b2c4f');
     material.uniforms.uDeep.value.set('#061529');
-    material.uniforms.uSkyHorizon.value.set('#1e3a5f');
     material.uniforms.uSunColor.value.set('#e2e8f0');
-    material.uniforms.uGlintPower.value = 1.15;
+    material.uniforms.uGlintPower.value = 1.1;
     material.uniforms.uFoamAlpha.value = 0.48;
   } else if (isGolden) {
     material.uniforms.uShallow.value.set('#22989e');
     material.uniforms.uMid.value.set('#145d82');
     material.uniforms.uDeep.value.set('#0c2f4d');
-    material.uniforms.uSkyHorizon.value.set('#f6bf8c');
     material.uniforms.uSunColor.value.set('#fde68a');
-    material.uniforms.uGlintPower.value = 2.6;
+    material.uniforms.uGlintPower.value = 2.4;
     material.uniforms.uFoamAlpha.value = 0.8;
   } else {
     material.uniforms.uShallow.value.set('#27c1ce');
     material.uniforms.uMid.value.set('#0284c7');
     material.uniforms.uDeep.value.set('#083961');
-    material.uniforms.uSkyHorizon.value.set('#c6e9ff');
     material.uniforms.uSunColor.value.set('#fffbe6');
-    material.uniforms.uGlintPower.value = 2.2;
+    material.uniforms.uGlintPower.value = 2.05;
     material.uniforms.uFoamAlpha.value = 0.9;
   }
 

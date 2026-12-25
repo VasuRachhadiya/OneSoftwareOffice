@@ -460,43 +460,252 @@ export const RealisticYacht: React.FC<{
   );
 };
 
-/** Sleek coastal cruising motorboat / cabin cruiser with wake foam */
-export const RealisticMotorboat: React.FC<{
-  position: [number, number, number];
-  rotY: number;
-}> = ({ position, rotY }) => {
-  const hullGeo = useMemo(() => {
-    if (!cachedHullGeo) cachedHullGeo = createYachtHullGeometry();
-    return cachedHullGeo;
+let cachedWakeTex: THREE.CanvasTexture | null = null;
+function getWakeTexture(): THREE.CanvasTexture {
+  if (cachedWakeTex) return cachedWakeTex;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, 256, 128);
+  // Soft feathered twin Kelvin wake arms expanding cleanly aft from stern (right x=256 -> left x=0)
+  for (let pass = 0; pass < 2; pass += 1) {
+    const sign = pass === 0 ? -1 : 1;
+    const grad = ctx.createLinearGradient(256, 64, 0, 64 + sign * 58);
+    grad.addColorStop(0, 'rgba(240, 249, 255, 0.72)');
+    grad.addColorStop(0.38, 'rgba(224, 242, 254, 0.42)');
+    grad.addColorStop(1, 'rgba(224, 242, 254, 0.0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(256, 64);
+    ctx.lineTo(12, 64 + sign * 56);
+    ctx.lineTo(12, 64 + sign * 30);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Subtle churning propwash center trail
+  const center = ctx.createLinearGradient(256, 64, 30, 64);
+  center.addColorStop(0, 'rgba(255, 255, 255, 0.65)');
+  center.addColorStop(0.45, 'rgba(224, 242, 254, 0.25)');
+  center.addColorStop(1, 'rgba(224, 242, 254, 0.0)');
+  ctx.fillStyle = center;
+  ctx.beginPath();
+  ctx.moveTo(256, 56);
+  ctx.lineTo(256, 72);
+  ctx.lineTo(24, 78);
+  ctx.lineTo(24, 50);
+  ctx.closePath();
+  ctx.fill();
+  cachedWakeTex = new THREE.CanvasTexture(c);
+  cachedWakeTex.colorSpace = THREE.SRGBColorSpace;
+  return cachedWakeTex;
+}
+
+/** Sculpted raked-bow multi-deck coastal cruise yacht / ship hull (+X bow, -X stern) */
+function createShipHullGeometry(): THREE.ExtrudeGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(-8.2, -2.35);
+  s.lineTo(-8.2, 2.35);
+  s.lineTo(1.8, 2.68);
+  s.quadraticCurveTo(6.6, 2.55, 9.4, 0);
+  s.quadraticCurveTo(6.6, -2.55, 1.8, -2.68);
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth: 1.95,
+    bevelEnabled: true,
+    bevelSegments: 2,
+    bevelSize: 0.16,
+    bevelThickness: 0.18,
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.center();
+  return geo;
+}
+
+let cachedShipHullGeo: THREE.ExtrudeGeometry | null = null;
+
+/**
+ * High-craft Luxury Coastal Ship / Superyacht (bow facing +X):
+ * - Raked navy hull + red anti-fouling boot stripe + white sheer + swim deck stern
+ * - Panoramic hull portholes, 2 superstructure decks with wrap-around dark glass
+ * - Teak wood aft deck, sundeck loungers, stainless guardrails, radar arch & nav lights
+ * - Soft feathered Kelvin wake foam trail behind the stern!
+ */
+export const RealisticCruiseShip: React.FC<{
+  position?: [number, number, number];
+  rotY?: number;
+  evening?: boolean;
+}> = ({ position = [0, 0, 0], rotY = 0, evening = false }) => {
+  const { hullGeo, wakeTex } = useMemo(() => {
+    if (!cachedShipHullGeo) cachedShipHullGeo = createShipHullGeometry();
+    return { hullGeo: cachedShipHullGeo, wakeTex: getWakeTexture() };
   }, []);
 
+  const cabinGlow = evening ? 1.5 : 0.12;
+  const cabinEmissive = evening ? '#fde68a' : '#000000';
+
   return (
-    <group position={position} rotation={[0, rotY, 0]} scale={[0.78, 0.72, 0.78]}>
-      <mesh geometry={hullGeo} position={[0, 0.35, 0]}>
-        <meshStandardMaterial color="#ffffff" roughness={0.26} metalness={0.14} />
+    <group position={position} rotation={[0, rotY, 0]}>
+      {/* Main white flared upper hull */}
+      <mesh geometry={hullGeo} position={[0, 0.72, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#f8fafc" roughness={0.28} metalness={0.14} />
       </mesh>
-      <mesh geometry={hullGeo} position={[0, 0.14, 0]} scale={[1.01, 0.25, 1.01]}>
-        <meshStandardMaterial color="#0f172a" roughness={0.35} />
+      {/* Navy blue lower hull band */}
+      <mesh geometry={hullGeo} position={[0, 0.18, 0]} scale={[1.005, 0.42, 1.005]}>
+        <meshStandardMaterial color="#0f2942" roughness={0.34} metalness={0.22} />
       </mesh>
-      <mesh position={[0.3, 1.15, 0]}>
-        <boxGeometry args={[2.5, 0.52, 1.75]} />
-        <meshStandardMaterial color="#0f172a" metalness={0.85} roughness={0.1} />
+      {/* Subtle classic maritime crimson waterline boot stripe */}
+      <mesh geometry={hullGeo} position={[0, -0.02, 0]} scale={[1.01, 0.08, 1.01]}>
+        <meshStandardMaterial color="#be123c" roughness={0.4} />
       </mesh>
-      {/* Hardtop canopy roof */}
-      <mesh position={[-0.2, 1.82, 0]}>
-        <boxGeometry args={[3.4, 0.12, 1.88]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.35} />
-      </mesh>
-      {[[-1.4, -0.78], [-1.4, 0.78], [1.1, -0.78], [1.1, 0.78]].map(([px, pz], i) => (
-        <mesh key={i} position={[px, 1.38, pz]}>
-          <cylinderGeometry args={[0.04, 0.04, 0.85, 6]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.85} />
+
+      {/* Panoramic tinted hull portholes along both port & starboard sides */}
+      {[-5.2, -3.4, -1.6, 0.2, 2.0, 3.8].map((px) => (
+        <mesh key={`ph-${px}`} position={[px, 0.85, 0]}>
+          <boxGeometry args={[1.08, 0.34, 5.42]} />
+          <meshStandardMaterial
+            color="#0f172a"
+            emissive={cabinEmissive}
+            emissiveIntensity={cabinGlow * 0.7}
+            metalness={0.85}
+            roughness={0.12}
+          />
         </mesh>
       ))}
-      {/* Subtle white V-wake foam gliding just above waterline behind stern */}
-      <mesh position={[-6.8, 0.16, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}>
-        <coneGeometry args={[3.6, 6.2, 3]} />
-        <meshBasicMaterial color="#e0f2fe" transparent opacity={0.42} />
+
+      {/* Stern teak swim platform */}
+      <mesh position={[-8.6, 0.18, 0]}>
+        <boxGeometry args={[1.45, 0.22, 4.3]} />
+        <meshStandardMaterial color="#9c754d" roughness={0.78} />
+      </mesh>
+
+      {/* Main Teak Promenade Deck Surface */}
+      <mesh position={[-0.6, 1.72, 0]}>
+        <boxGeometry args={[14.8, 0.12, 4.85]} />
+        <meshStandardMaterial color="#b08962" roughness={0.76} />
+      </mesh>
+      {/* Foredeck Sunpad Cushion */}
+      <mesh position={[5.6, 1.86, 0]}>
+        <boxGeometry args={[2.2, 0.2, 2.1]} />
+        <meshStandardMaterial color="#e2e8f0" roughness={0.78} />
+      </mesh>
+
+      {/* Main Deck Saloon Superstructure + Wrap-Around Panoramic Glass */}
+      <mesh position={[-1.4, 2.52, 0]} castShadow>
+        <boxGeometry args={[9.8, 1.5, 4.28]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.3} metalness={0.12} />
+      </mesh>
+      <mesh position={[-1.35, 2.56, 0]}>
+        <boxGeometry args={[8.9, 0.82, 4.36]} />
+        <meshStandardMaterial
+          color="#0f172a"
+          emissive={cabinEmissive}
+          emissiveIntensity={cabinGlow}
+          metalness={0.86}
+          roughness={0.1}
+        />
+      </mesh>
+      {/* Aft shaded overhang deck roof */}
+      <mesh position={[-6.4, 3.24, 0]}>
+        <boxGeometry args={[2.6, 0.14, 4.2]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.35} />
+      </mesh>
+      {[-1.75, 1.75].map((pz) => (
+        <mesh key={`st-${pz}`} position={[-7.35, 2.48, pz]}>
+          <cylinderGeometry args={[0.065, 0.065, 1.5, 8]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.25} />
+        </mesh>
+      ))}
+
+      {/* Upper Wheelhouse / Captain's Bridge + Raked Tinted Windshield */}
+      <mesh position={[0.4, 3.92, 0]} castShadow>
+        <boxGeometry args={[5.8, 1.32, 3.62]} />
+        <meshStandardMaterial color="#f1f5f9" roughness={0.3} />
+      </mesh>
+      {/* Front sloped dark bridge glass */}
+      <mesh position={[3.35, 3.98, 0]} rotation={[0, 0, 0.34]}>
+        <boxGeometry args={[0.24, 1.0, 3.32]} />
+        <meshStandardMaterial
+          color="#0f172a"
+          emissive={cabinEmissive}
+          emissiveIntensity={cabinGlow * 0.55}
+          metalness={0.88}
+          roughness={0.08}
+        />
+      </mesh>
+      {/* Side bridge windows */}
+      <mesh position={[0.5, 3.98, 0]}>
+        <boxGeometry args={[4.8, 0.62, 3.7]} />
+        <meshStandardMaterial
+          color="#0f172a"
+          emissive={cabinEmissive}
+          emissiveIntensity={cabinGlow * 0.8}
+          metalness={0.85}
+          roughness={0.1}
+        />
+      </mesh>
+
+      {/* Upper Sundeck / Flybridge Canopy + Loungers + Slim Railings */}
+      <mesh position={[-1.0, 4.62, 0]}>
+        <boxGeometry args={[7.4, 0.14, 3.55]} />
+        <meshStandardMaterial color="#e2e8f0" roughness={0.35} />
+      </mesh>
+      {[-3.4, -2.0].map((lx) =>
+        [-0.9, 0.9].map((lz) => (
+          <mesh key={`lg-${lx}-${lz}`} position={[lx, 3.4, lz]}>
+            <boxGeometry args={[1.1, 0.22, 0.55]} />
+            <meshStandardMaterial color="#0284c7" roughness={0.68} />
+          </mesh>
+        ))
+      )}
+
+      {/* Sleek Swept Radar Arch, Dual Exhaust Stacks, Sat Domes & Mast */}
+      <mesh position={[-1.4, 5.45, 0]} rotation={[0, 0, 0.25]} castShadow>
+        <boxGeometry args={[1.25, 1.65, 3.1]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.3} />
+      </mesh>
+      <mesh position={[-1.55, 5.55, 0]}>
+        <boxGeometry args={[0.95, 0.36, 3.18]} />
+        <meshStandardMaterial color="#0f2942" roughness={0.4} />
+      </mesh>
+      {/* Radar Sat Domes */}
+      {[-0.85, 0.85].map((dz) => (
+        <mesh key={`rd-${dz}`} position={[-1.1, 6.48, dz]}>
+          <sphereGeometry args={[0.38, 12, 10]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.28} />
+        </mesh>
+      ))}
+      {/* Central Navigation Mast & Warm Masthead Light */}
+      <mesh position={[-0.9, 7.1, 0]}>
+        <cylinderGeometry args={[0.045, 0.08, 1.8, 8]} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.25} />
+      </mesh>
+      <mesh position={[-0.9, 8.05, 0]}>
+        <sphereGeometry args={[0.1, 8, 8]} />
+        <meshStandardMaterial color="#fef9c3" emissive="#fef08a" emissiveIntensity={evening ? 3.2 : 0.6} />
+      </mesh>
+      {/* Port (Red) & Starboard (Green) Maritime Navigation Lights */}
+      <mesh position={[2.6, 4.1, 1.88]}>
+        <sphereGeometry args={[0.09, 8, 8]} />
+        <meshStandardMaterial color="#22c55e" emissive="#22c55e" emissiveIntensity={evening ? 3.0 : 0.9} />
+      </mesh>
+      <mesh position={[2.6, 4.1, -1.88]}>
+        <sphereGeometry args={[0.09, 8, 8]} />
+        <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={evening ? 3.0 : 0.9} />
+      </mesh>
+
+      {/* Bow Pulpit Guardrail */}
+      {[-1.55, 1.55].map((rz) => (
+        <mesh key={`br-${rz}`} position={[5.6, 2.1, rz]} rotation={[0, rz > 0 ? 0.34 : -0.34, Math.PI / 2]}>
+          <cylinderGeometry args={[0.026, 0.026, 5.2, 6]} />
+          <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.2} />
+        </mesh>
+      ))}
+
+      {/* Soft Alpha-Feathered Kelvin V-Wake Foam Trail gliding smoothly aft of the stern */}
+      <mesh position={[-17.2, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[18.8, 9.6]} />
+        <meshBasicMaterial map={wakeTex} transparent depthWrite={false} opacity={0.85} />
       </mesh>
     </group>
   );
