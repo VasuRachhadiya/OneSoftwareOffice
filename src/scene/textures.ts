@@ -140,29 +140,43 @@ export function getWoodSlatTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Cozy geometric area rug */
+/** Cozy crisp woven geometric area rug (with high anisotropy for sharp grazing views) */
 export function getRugTexture(baseColor: string, accentColor: string): THREE.CanvasTexture {
   const key = `rug-${baseColor}-${accentColor}`;
   if (textureCache.has(key)) return textureCache.get(key)!;
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = baseColor;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, 512, 512);
+  // Subtle woven fabric grain lines
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  for (let y = 0; y < 512; y += 6) ctx.fillRect(0, y, 512, 2);
+  ctx.fillStyle = 'rgba(15,23,42,0.04)';
+  for (let x = 0; x < 512; x += 6) ctx.fillRect(x, 0, 2, 512);
+  // Crisp stitched double border
   ctx.strokeStyle = accentColor;
-  ctx.lineWidth = 8;
-  ctx.strokeRect(16, 16, 224, 224);
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 14;
+  ctx.strokeRect(24, 24, 464, 464);
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(42, 42, 428, 428);
+  // Clean geometric chevron weave
+  ctx.strokeStyle = accentColor;
+  ctx.globalAlpha = 0.28;
+  ctx.lineWidth = 5;
   for (let i = 0; i < 6; i += 1) {
     ctx.beginPath();
-    ctx.moveTo(32, 48 + i * 32);
-    ctx.lineTo(128, 36 + i * 32);
-    ctx.lineTo(224, 48 + i * 32);
+    ctx.moveTo(76, 108 + i * 58);
+    ctx.lineTo(256, 76 + i * 58);
+    ctx.lineTo(436, 108 + i * 58);
     ctx.stroke();
   }
+  ctx.globalAlpha = 1;
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   textureCache.set(key, tex);
   return tex;
 }

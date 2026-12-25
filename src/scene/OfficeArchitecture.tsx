@@ -86,30 +86,57 @@ const GlassPartition: React.FC<{
   );
 };
 
-/** Framed architectural glass cabin door with vertical pull handles & header plaque */
+/**
+ * Interactive framed architectural glass cabin door:
+ * - Starts CLOSED (0 rad) — zero mysteriously open doors!
+ * - Clicking any door smoothly swings it open AND flies the camera right inside that cabin/office!
+ */
 const GlassCabinDoor: React.FC<{
+  cabinId: 'boss' | 'conference' | 'server' | 'hr' | 'manager';
   position: [number, number, number];
   axis?: 'x' | 'z';
   width?: number;
   height?: number;
-  swingAngle?: number;
+  openDir?: 1 | -1;
   label?: string;
   labelColor?: string;
 }> = ({
+  cabinId,
   position,
   axis = 'x',
   width = 1.5,
   height = 3.6,
-  swingAngle = 0.3,
+  openDir = 1,
   label,
   labelColor = '#f8fafc',
 }) => {
+  const isOpen = useOfficeStore((s) => s.cabinDoors[cabinId]);
+  const enterCabin = useOfficeStore((s) => s.enterCabinDoor);
+  const leafRef = useRef<THREE.Group>(null);
   const doorH = 2.65;
   const rotY = axis === 'z' ? Math.PI / 2 : 0;
 
+  useFrame((_, delta) => {
+    if (!leafRef.current) return;
+    const targetAngle = isOpen ? openDir * 1.18 : 0;
+    leafRef.current.rotation.y = THREE.MathUtils.lerp(
+      leafRef.current.rotation.y,
+      targetAngle,
+      Math.min(1, delta * 5.6)
+    );
+  });
+
   return (
-    <group position={position} rotation={[0, rotY, 0]}>
-      {/* Jambs inset slightly inside nominal width so they never fight adjoining partition posts */}
+    <group
+      position={position}
+      rotation={[0, rotY, 0]}
+      onClick={(e) => {
+        e.stopPropagation();
+        enterCabin(cabinId);
+      }}
+      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { document.body.style.cursor = 'default'; }}
+    >
       <mesh position={[-width / 2 + 0.05, height / 2, 0]}><boxGeometry args={[0.1, height, 0.14]} /><meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.35} /></mesh>
       <mesh position={[width / 2 - 0.05, height / 2, 0]}><boxGeometry args={[0.1, height, 0.14]} /><meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.35} /></mesh>
       <mesh position={[0, doorH + (height - doorH) / 2, 0]}><boxGeometry args={[width - 0.1, height - doorH, 0.12]} /><meshStandardMaterial color="#0f172a" metalness={0.45} roughness={0.4} /></mesh>
@@ -120,13 +147,17 @@ const GlassCabinDoor: React.FC<{
         </Text>
       )}
 
-      <group position={[-width / 2 + 0.1, 0, 0]} rotation={[0, swingAngle, 0]}>
+      {/* Hinged framed glass door leaf — strictly closed at 0 rad until clicked! */}
+      <group ref={leafRef} position={[-width / 2 + 0.1, 0, 0]}>
         <mesh position={[(width - 0.2) / 2, doorH / 2, 0]}>
           <boxGeometry args={[width - 0.24, doorH - 0.08, 0.04]} />
-          <meshStandardMaterial color="#e0f2fe" transparent opacity={0.24} roughness={0.1} metalness={0.3} depthWrite={false} />
+          <meshStandardMaterial color="#e0f2fe" transparent opacity={0.26} roughness={0.1} metalness={0.3} depthWrite={false} />
         </mesh>
+        {/* Slim outer aluminum perimeter frame on door leaf */}
+        <mesh position={[(width - 0.2) / 2, 0.05, 0]}><boxGeometry args={[width - 0.22, 0.08, 0.055]} /><meshStandardMaterial color="#334155" metalness={0.55} /></mesh>
+        <mesh position={[(width - 0.2) / 2, doorH - 0.06, 0]}><boxGeometry args={[width - 0.22, 0.08, 0.055]} /><meshStandardMaterial color="#334155" metalness={0.55} /></mesh>
         <mesh position={[(width - 0.2) / 2, 1.24, 0]}>
-          <boxGeometry args={[width - 0.26, 0.56, 0.046]} />
+          <boxGeometry args={[width - 0.26, 0.56, 0.048]} />
           <meshStandardMaterial color="#f8fafc" transparent opacity={0.48} depthWrite={false} />
         </mesh>
         <mesh position={[width - 0.34, 1.15, 0.065]}><cylinderGeometry args={[0.02, 0.02, 0.72, 8]} /><meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.18} /></mesh>
@@ -209,30 +240,34 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
         <meshStandardMaterial color="#1e293b" roughness={0.55} />
       </mesh>
 
-      {/* ---- FLOORING ZONES (Clear elevation steps, zero coplanar overlaps) ---- */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0, 0]} receiveShadow>
-        <planeGeometry args={[W - 0.02, D - 0.02]} />
+      {/* ---- SOLID ZERO-BLUR FLOORING ZONES (strict Y separation, zero coplanar underside!) ---- */}
+      <mesh position={[0, -0.025, 0]} receiveShadow>
+        <boxGeometry args={[W - 0.02, 0.05, D - 0.02]} />
         <meshStandardMaterial map={woodTex} roughness={0.62} metalness={0.04} />
       </mesh>
-      <mesh position={[0, 0.009, -0.8]} receiveShadow>
-        <boxGeometry args={[26.2, 0.018, 15.6]} />
-        <meshStandardMaterial color="#d5dae2" roughness={0.94} polygonOffset polygonOffsetFactor={-1} />
+      {/* Atrium architectural mat: Y = 0.008..0.036 */}
+      <mesh position={[0, 0.022, -0.8]} receiveShadow>
+        <boxGeometry args={[26.2, 0.028, 15.6]} />
+        <meshStandardMaterial color="#d5dae2" roughness={0.94} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
-      <mesh position={[0, 0.021, -0.8]}>
-        <boxGeometry args={[25.8, 0.006, 0.14]} />
+      <mesh position={[0, 0.041, -0.8]}>
+        <boxGeometry args={[25.8, 0.008, 0.14]} />
         <meshStandardMaterial color="#94a3b8" roughness={0.85} />
       </mesh>
-      <mesh position={[0, 0.011, 14.5]} receiveShadow>
-        <boxGeometry args={[18.8, 0.022, 8.8]} />
-        <meshStandardMaterial map={concreteTex} roughness={0.46} metalness={0.06} polygonOffset polygonOffsetFactor={-1} />
+      {/* Reception concrete slab: Y = 0.008..0.038 */}
+      <mesh position={[0, 0.023, 14.5]} receiveShadow>
+        <boxGeometry args={[18.8, 0.03, 8.8]} />
+        <meshStandardMaterial map={concreteTex} roughness={0.46} metalness={0.06} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
-      <mesh position={[-23.75, 0.013, 15.1]} receiveShadow>
-        <boxGeometry args={[8.3, 0.026, 7.6]} />
-        <meshStandardMaterial color="#273244" roughness={0.42} metalness={0.22} polygonOffset polygonOffsetFactor={-1} />
+      {/* Mini server anti-static floor: Y = 0.008..0.040 */}
+      <mesh position={[-23.75, 0.024, 15.1]} receiveShadow>
+        <boxGeometry args={[8.3, 0.032, 7.6]} />
+        <meshStandardMaterial color="#273244" roughness={0.42} metalness={0.22} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
-      <mesh position={[23.5, 0.013, -10.3]} receiveShadow>
-        <boxGeometry args={[8.8, 0.026, 1.7]} />
-        <meshStandardMaterial map={tileTex} roughness={0.38} metalness={0.08} polygonOffset polygonOffsetFactor={-1} />
+      {/* Restroom corridor tiled apron: Y = 0.008..0.040 */}
+      <mesh position={[23.5, 0.024, -10.3]} receiveShadow>
+        <boxGeometry args={[8.8, 0.032, 1.7]} />
+        <meshStandardMaterial map={tileTex} roughness={0.38} metalness={0.08} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
 
       {/* ---- 4 SOLID ARCHITECTURAL CORNER COLUMNS (encasing every exterior wall/glass edge cleanly!) ---- */}
@@ -341,39 +376,38 @@ export const OfficeArchitecture: React.FC<OfficeArchitectureProps> = ({ lighting
         </group>
       </group>
 
-      {/* ---- 1. BOSS / CEO EXECUTIVE SUITE (X: -27.79..-16.5, Z: -18.86..-7.0) ---- */}
+      {/* ---- 1. BOSS / CEO EXECUTIVE SUITE (door closed by default; click to open & enter!) ---- */}
       <GlassPartition position={[-22.22, 0, -7.0]} length={11.24} axis="x" bays={4} />
       <GlassPartition position={[-16.5, 0, -14.12]} length={9.46} axis="z" bays={3} />
       <mesh position={[-16.5, 1.8, -7.0]}><boxGeometry args={[0.16, 3.6, 0.16]} /><meshStandardMaterial color="#0f172a" /></mesh>
-      <GlassCabinDoor position={[-16.5, 0, -8.24]} axis="z" width={2.32} swingAngle={-0.35} label="CEO SUITE" labelColor="#fbbf24" />
+      <GlassCabinDoor cabinId="boss" position={[-16.5, 0, -8.24]} axis="z" width={2.32} openDir={-1} label="CEO SUITE" labelColor="#fbbf24" />
 
-      {/* ---- 2. CONFERENCE / WAR ROOM (X: -27.79..-15.5, Z: -2.8..+9.5) ---- */}
+      {/* ---- 2. CONFERENCE / WAR ROOM ---- */}
       <GlassPartition position={[-21.72, 0, -2.8]} length={12.24} axis="x" bays={4} />
       <GlassPartition position={[-21.72, 0, 9.5]} length={12.24} axis="x" bays={4} />
       <GlassPartition position={[-15.5, 0, -0.35]} length={4.7} axis="z" bays={2} />
       <GlassPartition position={[-15.5, 0, 6.75]} length={5.3} axis="z" bays={2} />
       <mesh position={[-15.5, 1.8, -2.8]}><boxGeometry args={[0.16, 3.6, 0.16]} /><meshStandardMaterial color="#0f172a" /></mesh>
       <mesh position={[-15.5, 1.8, 9.5]}><boxGeometry args={[0.16, 3.6, 0.16]} /><meshStandardMaterial color="#0f172a" /></mesh>
-      <GlassCabinDoor position={[-15.5, 0, 3.05]} axis="z" width={2.1} swingAngle={-0.28} label="WAR ROOM" labelColor="#38bdf8" />
+      <GlassCabinDoor cabinId="conference" position={[-15.5, 0, 3.05]} axis="z" width={2.1} openDir={-1} label="WAR ROOM" labelColor="#38bdf8" />
 
-      {/* ---- 3. MINI SERVER ROOM CORNER (X: -27.79..-19.5, Z: +11.2..+18.79) ---- */}
+      {/* ---- 3. MINI SERVER ROOM CORNER ---- */}
       <GlassPartition position={[-23.72, 0, 11.2]} length={8.24} axis="x" bays={3} privacyBand={false} tint="#67e8f9" />
       <GlassPartition position={[-19.5, 0, 13.85]} length={5.1} axis="z" bays={2} privacyBand={false} tint="#67e8f9" />
       <mesh position={[-19.5, 1.8, 11.2]}><boxGeometry args={[0.16, 3.6, 0.16]} /><meshStandardMaterial color="#0f172a" /></mesh>
-      <GlassCabinDoor position={[-19.5, 0, 17.6]} axis="z" width={2.3} swingAngle={0} label="SERVER CORE" labelColor="#38bdf8" />
+      <GlassCabinDoor cabinId="server" position={[-19.5, 0, 17.6]} axis="z" width={2.3} openDir={-1} label="SERVER CORE" labelColor="#38bdf8" />
 
       {/* ---- 4A. HR CABIN (X: +4.5..+11.2, Z: -18.86..-10.5) ---- */}
       <mesh position={[4.5, 1.8, -16.75]} castShadow><boxGeometry args={[0.16, 3.6, 4.22]} /><meshStandardMaterial color="#c69767" roughness={0.65} /></mesh>
       <GlassPartition position={[4.5, 0, -12.6]} length={4.06} axis="z" bays={2} />
       <mesh position={[4.5, 1.8, -10.5]}><boxGeometry args={[0.16, 3.6, 0.16]} /><meshStandardMaterial color="#0f172a" /></mesh>
       <GlassPartition position={[6.93, 0, -10.5]} length={4.7} axis="x" bays={2} />
-      <GlassCabinDoor position={[10.19, 0, -10.5]} axis="x" width={1.8} swingAngle={0.28} label="HR • ELENA" labelColor="#e9d5ff" />
-      {/* Shared solid wall between HR & Manager stopping flush against North wall (-18.86) */}
+      <GlassCabinDoor cabinId="hr" position={[10.19, 0, -10.5]} axis="x" width={1.8} openDir={1} label="HR • ELENA" labelColor="#e9d5ff" />
       <mesh position={[11.2, 1.8, -14.68]} castShadow><boxGeometry args={[0.2, 3.6, 8.36]} /><meshStandardMaterial color="#e7e5e4" roughness={0.75} /></mesh>
 
       {/* ---- 4B. PROJECT MANAGER CABIN (X: +11.2..+18.86, Z: -18.86..-10.5) ---- */}
       <GlassPartition position={[14.1, 0, -10.5]} length={5.6} axis="x" bays={2} />
-      <GlassCabinDoor position={[17.88, 0, -10.5]} axis="x" width={1.96} swingAngle={0.26} label="MANAGER" labelColor="#bae6fd" />
+      <GlassCabinDoor cabinId="manager" position={[17.88, 0, -10.5]} axis="x" width={1.96} openDir={1} label="MANAGER" labelColor="#bae6fd" />
 
       {/* ---- 5. FULLY ENCLOSED, SOLID-WALLED, ROOFED RESTROOM BLOCK (zero coplanar corner overlaps!) ---- */}
       <group>

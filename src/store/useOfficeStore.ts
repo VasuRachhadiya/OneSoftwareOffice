@@ -163,6 +163,9 @@ export interface OfficeStoreState {
   doorOpen: boolean;
   setDoorOpen: (open: boolean) => void;
   triggerDoorAutoCycle: () => void;
+  cabinDoors: Record<'boss' | 'conference' | 'server' | 'hr' | 'manager', boolean>;
+  toggleCabinDoor: (cabin: 'boss' | 'conference' | 'server' | 'hr' | 'manager') => void;
+  enterCabinDoor: (cabin: 'boss' | 'conference' | 'server' | 'hr' | 'manager') => void;
   recentArrivals: string[];
   logArrival: (entry: string) => void;
 
@@ -440,7 +443,7 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
       return filtered.length === s.pulses.length ? {} : { pulses: filtered };
     }),
 
-  // Door
+  // Door (ALL doors start CLOSED by default!)
   doorOpen: false,
   setDoorOpen: (open) => set({ doorOpen: open }),
   triggerDoorAutoCycle: () => {
@@ -449,6 +452,37 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
     doorTimer = window.setTimeout(() => {
       set({ doorOpen: false });
     }, 5200);
+  },
+  cabinDoors: {
+    boss: false,
+    conference: false,
+    server: false,
+    hr: false,
+    manager: false,
+  },
+  toggleCabinDoor: (cabin) =>
+    set((s) => ({ cabinDoors: { ...s.cabinDoors, [cabin]: !s.cabinDoors[cabin] } })),
+  enterCabinDoor: (cabin) => {
+    const viewMap: Record<'boss' | 'conference' | 'server' | 'hr' | 'manager', { pos: [number, number, number]; target: [number, number, number]; room?: RoomPresetId }> = {
+      boss: { pos: [-19.4, 2.2, -9.2], target: [-22.6, 1.15, -13.4], room: 'boss' },
+      conference: { pos: [-17.4, 2.6, 3.3], target: [-23.8, 1.75, 3.3], room: 'conference' },
+      server: { pos: [-20.8, 2.2, 13.6], target: [-23.8, 1.4, 16.4] },
+      hr: { pos: [8.8, 2.3, -12.0], target: [7.85, 1.15, -15.2], room: 'hr' },
+      manager: { pos: [16.0, 2.3, -12.0], target: [15.05, 1.15, -15.2], room: 'hr' },
+    };
+    const dest = viewMap[cabin];
+    set((s) => ({
+      cabinDoors: { ...s.cabinDoors, [cabin]: !s.cabinDoors[cabin] },
+      activeRoom: dest.room ?? s.activeRoom,
+      focusedEmployeeId: null,
+      workstationOpenId: null,
+      cameraRequest: {
+        position: dest.pos,
+        target: dest.target,
+        instant: false,
+        seq: s.cameraRequest.seq + 1,
+      },
+    }));
   },
   recentArrivals: [
     '09:00 AM — Morning shift opened by Victor Kowalski',

@@ -175,6 +175,219 @@ const Plant: React.FC<{
   </group>
 );
 
+/**
+ * Luxury Executive High-Back Tufted Leather Chair (Boss/CEO, HR Lead, Project Manager)
+ * Features polished chrome/brass 5-spoke star base, caster wheels, curved metal armrests
+ * with leather pads, contoured tufted backrest, and plush integrated headrest!
+ */
+const ExecutiveChair: React.FC<{
+  position: [number, number, number];
+  rotationY: number;
+  leatherColor?: string;
+  metalColor?: string;
+  isBoss?: boolean;
+}> = ({
+  position,
+  rotationY,
+  leatherColor = '#271711',
+  metalColor = '#cbd5e1',
+  isBoss = false,
+}) => {
+  const scale = isBoss ? 1.07 : 1.0;
+  return (
+    <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
+      {/* Polished chrome/brass 5-spoke star base + rolling caster wheels */}
+      {[0, 1.256, 2.513, 3.77, 5.026].map((a) => (
+        <group key={a} rotation={[0, a, 0]}>
+          <mesh position={[0, 0.085, 0.17]}>
+            <boxGeometry args={[0.048, 0.032, 0.34]} />
+            <meshStandardMaterial color={metalColor} metalness={0.88} roughness={0.2} />
+          </mesh>
+          <mesh position={[0, 0.036, 0.31]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.036, 0.036, 0.032, 8]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.65} />
+          </mesh>
+        </group>
+      ))}
+      {/* Chrome/brass pneumatic lift */}
+      <mesh position={[0, 0.27, 0]}>
+        <cylinderGeometry args={[0.046, 0.055, 0.38, 10]} />
+        <meshStandardMaterial color={metalColor} metalness={0.9} roughness={0.18} />
+      </mesh>
+      {/* Thick contoured leather seat cushion */}
+      <mesh position={[0, 0.48, 0.02]} castShadow>
+        <boxGeometry args={[0.6, 0.12, 0.56]} />
+        <meshStandardMaterial color={leatherColor} roughness={0.34} metalness={0.08} />
+      </mesh>
+      {/* High-back tufted leather backrest + lumbar ribs */}
+      <mesh position={[0, 0.88, -0.24]} rotation={[-0.08, 0, 0]} castShadow>
+        <boxGeometry args={[0.58, 0.72, 0.11]} />
+        <meshStandardMaterial color={leatherColor} roughness={0.34} metalness={0.08} />
+      </mesh>
+      {[0.72, 0.9, 1.08].map((ry) => (
+        <mesh key={ry} position={[0, ry, -0.176]} rotation={[-0.08, 0, 0]}>
+          <boxGeometry args={[0.5, 0.12, 0.03]} />
+          <meshStandardMaterial color={leatherColor} roughness={0.28} />
+        </mesh>
+      ))}
+      {/* Plush integrated leather headrest */}
+      <mesh position={[0, 1.32, -0.265]} rotation={[-0.05, 0, 0]} castShadow>
+        <boxGeometry args={[0.42, 0.18, 0.11]} />
+        <meshStandardMaterial color={leatherColor} roughness={0.3} />
+      </mesh>
+      {/* Curved chrome/brass armrests with padded leather tops */}
+      {[-0.315, 0.315].map((ax) => (
+        <group key={ax}>
+          <mesh position={[ax, 0.59, -0.02]}>
+            <boxGeometry args={[0.04, 0.22, 0.05]} />
+            <meshStandardMaterial color={metalColor} metalness={0.88} roughness={0.2} />
+          </mesh>
+          <mesh position={[ax, 0.7, 0.04]}>
+            <boxGeometry args={[0.078, 0.048, 0.4]} />
+            <meshStandardMaterial color={leatherColor} roughness={0.32} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+};
+
+/**
+ * Designer Grounded Lounge Sofa (replaces plain floating blocks in Reception & Gaming areas!):
+ * Tapered walnut legs grounded flush at y=0, upholstered plinth frame, 3 individual seat cushions,
+ * 3 tilted back cushions, wide rounded armrests, and 2 contrasting velvet throw pillows.
+ */
+const DesignerSofa: React.FC<{
+  position: [number, number, number];
+  rotationY?: number;
+  width?: number;
+  fabricColor?: string;
+  pillowColor?: string;
+}> = ({
+  position,
+  rotationY = 0,
+  width = 3.6,
+  fabricColor = '#334155',
+  pillowColor = '#f59e0b',
+}) => {
+  const innerW = width - 0.56;
+  const cushionW = innerW / 3 - 0.04;
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* 4 tapered walnut wood legs firmly resting on floor/rug (y = 0..0.15) */}
+      {[
+        [-width / 2 + 0.18, -0.34],
+        [width / 2 - 0.18, -0.34],
+        [-width / 2 + 0.18, 0.34],
+        [width / 2 - 0.18, 0.34],
+      ].map(([lx, lz], i) => (
+        <mesh key={i} position={[lx, 0.075, lz]}>
+          <cylinderGeometry args={[0.045, 0.032, 0.15, 8]} />
+          <meshStandardMaterial color="#5c3a21" roughness={0.5} />
+        </mesh>
+      ))}
+      {/* Solid upholstered base plinth frame (y = 0.14..0.28) */}
+      <mesh position={[0, 0.21, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, 0.14, 0.96]} />
+        <meshStandardMaterial color={fabricColor} roughness={0.86} />
+      </mesh>
+      {/* Back structural shell */}
+      <mesh position={[0, 0.56, -0.4]} castShadow>
+        <boxGeometry args={[width, 0.64, 0.18]} />
+        <meshStandardMaterial color={fabricColor} roughness={0.86} />
+      </mesh>
+      {/* Wide padded armrests left & right */}
+      {[-width / 2 + 0.14, width / 2 - 0.14].map((ax) => (
+        <group key={ax}>
+          <mesh position={[ax, 0.45, 0]} castShadow>
+            <boxGeometry args={[0.28, 0.44, 0.96]} />
+            <meshStandardMaterial color={fabricColor} roughness={0.85} />
+          </mesh>
+          <mesh position={[ax, 0.67, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.14, 0.14, 0.96, 10]} />
+            <meshStandardMaterial color={fabricColor} roughness={0.82} />
+          </mesh>
+        </group>
+      ))}
+      {/* 3 plush individual seat cushions & 3 tilted back cushions */}
+      {[-1, 0, 1].map((idx) => (
+        <group key={idx} position={[idx * (innerW / 3), 0, 0]}>
+          <mesh position={[0, 0.36, 0.05]} castShadow>
+            <boxGeometry args={[cushionW, 0.16, 0.78]} />
+            <meshStandardMaterial color={fabricColor} roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 0.64, -0.22]} rotation={[-0.22, 0, 0]} castShadow>
+            <boxGeometry args={[cushionW, 0.42, 0.18]} />
+            <meshStandardMaterial color={fabricColor} roughness={0.9} />
+          </mesh>
+        </group>
+      ))}
+      {/* 2 stylish contrasting velvet throw pillows */}
+      {[-innerW / 2 + 0.24, innerW / 2 - 0.24].map((px, i) => (
+        <mesh
+          key={px}
+          position={[px, 0.56, -0.05]}
+          rotation={[0.12, i === 0 ? 0.35 : -0.35, i === 0 ? -0.18 : 0.18]}
+        >
+          <boxGeometry args={[0.34, 0.32, 0.12]} />
+          <meshStandardMaterial color={pillowColor} roughness={0.78} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+/** Upgraded Executive Walnut Desk with modesty panel, side drawer pedestals & brass/chrome pulls */
+const ExecutiveDesk: React.FC<{
+  position: [number, number, number];
+  width?: number;
+  depth?: number;
+  woodColor?: string;
+  metalColor?: string;
+}> = ({
+  position,
+  width = 2.6,
+  depth = 1.08,
+  woodColor = '#5c3a21',
+  metalColor = '#e2e8f0',
+}) => {
+  const [x, , z] = position;
+  return (
+    <group position={[x, 0, z]}>
+      {/* Thick beveled walnut desktop (top surface y = 0.785) */}
+      <mesh position={[0, 0.74, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, 0.09, depth]} />
+        <meshStandardMaterial color={woodColor} roughness={0.34} />
+      </mesh>
+      {/* Front modesty panel */}
+      <mesh position={[0, 0.42, depth / 2 - 0.12]}>
+        <boxGeometry args={[width - 0.96, 0.62, 0.06]} />
+        <meshStandardMaterial color="#3f2716" roughness={0.45} />
+      </mesh>
+      {/* Twin executive drawer pedestals with metallic pulls */}
+      {[-width / 2 + 0.28, width / 2 - 0.28].map((px) => (
+        <group key={px} position={[px, 0.35, 0]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.52, 0.7, depth - 0.12]} />
+            <meshStandardMaterial color="#3f2716" roughness={0.44} />
+          </mesh>
+          {[0.18, -0.04, -0.24].map((py) => (
+            <mesh key={py} position={[0, py, -depth / 2 + 0.05]}>
+              <boxGeometry args={[0.2, 0.025, 0.03]} />
+              <meshStandardMaterial color={metalColor} metalness={0.88} roughness={0.2} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* Dark leather desk blotter pad */}
+      <mesh position={[0, 0.79, -0.18]}>
+        <boxGeometry args={[0.96, 0.012, 0.4]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.78} />
+      </mesh>
+    </group>
+  );
+};
+
 /** Crisp rolling ergonomic office chair with 5-spoke star caster base */
 const OfficeChair: React.FC<{ position: [number, number, number]; rotationY: number; color?: string }> = ({
   position,
@@ -487,61 +700,57 @@ export const OfficeFurniture: React.FC = () => {
         <ExpansionDeskUnit key={slot.id} slot={slot} idx={idx} />
       ))}
 
-      {/* ---- 2. BOSS / CEO EXECUTIVE SUITE ---- */}
+      {/* ---- 2. BOSS / CEO EXECUTIVE SUITE (Luxury Rug, Executive Desk & Tufted Leather Chair!) ---- */}
       <group>
-        <mesh position={[-22.2, 0.014, -13.0]} receiveShadow><boxGeometry args={[7.4, 0.028, 6.8]} /><meshStandardMaterial map={bossRugTex} roughness={0.95} /></mesh>
-        <mesh position={[-22.2, 0.76, -13.0]} castShadow receiveShadow><boxGeometry args={[3.2, 0.09, 1.3]} /><meshStandardMaterial color="#5c3a21" roughness={0.4} /></mesh>
-        <mesh position={[-23.6, 0.37, -13.0]}><boxGeometry args={[0.22, 0.74, 1.15]} /><meshStandardMaterial color="#3f2716" /></mesh>
-        <mesh position={[-20.8, 0.37, -13.0]}><boxGeometry args={[0.22, 0.74, 1.15]} /><meshStandardMaterial color="#3f2716" /></mesh>
-        <mesh position={[-22.2, 0.42, -12.42]}><boxGeometry args={[2.7, 0.66, 0.07]} /><meshStandardMaterial color="#4a2e1a" /></mesh>
-        <mesh position={[-22.2, 0.812, -13.28]}><boxGeometry args={[1.1, 0.012, 0.45]} /><meshStandardMaterial color="#1e293b" /></mesh>
-        <mesh position={[-22.24, 0.825, -13.28]}><boxGeometry args={[0.42, 0.016, 0.14]} /><meshStandardMaterial color="#e2e8f0" /></mesh>
-        <mesh position={[-21.9, 0.825, -13.28]}><boxGeometry args={[0.065, 0.024, 0.1]} /><meshStandardMaterial color="#0f172a" /></mesh>
-        <mesh position={[-21.1, 0.86, -13.2]}><cylinderGeometry args={[0.048, 0.042, 0.11, 10]} /><meshStandardMaterial color="#f8fafc" /></mesh>
-        <DeskLamp position={[-23.45, 0.805, -12.9]} />
+        <mesh position={[-22.2, 0.025, -13.0]} receiveShadow>
+          <boxGeometry args={[7.4, 0.034, 6.8]} />
+          <meshStandardMaterial map={bossRugTex} roughness={0.92} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+        </mesh>
+        <ExecutiveDesk position={[-22.2, 0, -13.0]} width={3.25} depth={1.32} woodColor="#4a2c17" metalColor="#fbbf24" />
+        <mesh position={[-22.24, 0.805, -13.24]}><boxGeometry args={[0.42, 0.016, 0.14]} /><meshStandardMaterial color="#e2e8f0" /></mesh>
+        <mesh position={[-21.9, 0.805, -13.24]}><boxGeometry args={[0.065, 0.024, 0.1]} /><meshStandardMaterial color="#0f172a" /></mesh>
+        <mesh position={[-21.1, 0.84, -13.2]}><cylinderGeometry args={[0.048, 0.042, 0.11, 10]} /><meshStandardMaterial color="#f8fafc" /></mesh>
+        <DeskLamp position={[-23.45, 0.785, -12.9]} />
         {[
           { x: -22.74, rot: 0.18, tex: bossScreenLeftTex },
           { x: -21.66, rot: -0.18, tex: bossScreenRightTex },
         ].map((m, idx) => (
-          <group key={idx} position={[m.x, 1.2, -12.76]} rotation={[0, Math.PI + m.rot, 0]}>
+          <group key={idx} position={[m.x, 1.18, -12.76]} rotation={[0, Math.PI + m.rot, 0]}>
             <mesh position={[0, -0.27, 0]}><boxGeometry args={[0.08, 0.24, 0.06]} /><meshStandardMaterial color="#334155" metalness={0.6} /></mesh>
             <mesh position={[0, -0.382, 0]}><boxGeometry args={[0.3, 0.026, 0.22]} /><meshStandardMaterial color="#1e293b" /></mesh>
             <mesh><boxGeometry args={[0.92, 0.56, 0.04]} /><meshStandardMaterial color="#0f172a" /></mesh>
             <mesh position={[0, 0, 0.023]}><planeGeometry args={[0.85, 0.5]} /><meshStandardMaterial map={m.tex} emissiveMap={m.tex} emissive="#38bdf8" emissiveIntensity={0.48} /></mesh>
           </group>
         ))}
-        <OfficeChair position={[-22.2, 0, -14.2]} rotationY={0} color="#271c19" />
-        <OfficeChair position={[-23.1, 0, -11.3]} rotationY={Math.PI} color="#475569" />
-        <OfficeChair position={[-21.3, 0, -11.3]} rotationY={Math.PI} color="#475569" />
+        {/* Boss expensive high-back tufted espresso leather chair with brass trim */}
+        <ExecutiveChair position={[-22.2, 0.042, -14.2]} rotationY={0} leatherColor="#271711" metalColor="#fbbf24" isBoss />
+        <ExecutiveChair position={[-23.1, 0.042, -11.3]} rotationY={Math.PI} leatherColor="#3b261d" metalColor="#cbd5e1" />
+        <ExecutiveChair position={[-21.3, 0.042, -11.3]} rotationY={Math.PI} leatherColor="#3b261d" metalColor="#cbd5e1" />
         <ExecutiveBookshelf position={[-27.25, 0, -13.0]} />
         <Plant position={[-17.6, 0, -17.6]} variant="fiddle" scale={1.3} />
         <FloorLamp position={[-26.6, 0, -17.5]} />
       </group>
 
-      {/* ---- 3A. HR CABIN (X: +4.5..+11.2) — Elena Novak ---- */}
+      {/* ---- 3A. HR CABIN (X: +4.5..+11.2) — Luxury Executive Walnut Desk & Leather Chairs ---- */}
       <group onClick={(e) => { e.stopPropagation(); openHR(true); }}>
-        <mesh position={[7.85, 0.74, -14.7]} castShadow receiveShadow><boxGeometry args={[2.3, 0.06, 1.0]} /><meshStandardMaterial color="#d6b892" roughness={0.5} /></mesh>
-        <mesh position={[6.82, 0.36, -14.7]}><boxGeometry args={[0.09, 0.72, 0.88]} /><meshStandardMaterial color="#334155" /></mesh>
-        <mesh position={[8.88, 0.36, -14.7]}><boxGeometry args={[0.09, 0.72, 0.88]} /><meshStandardMaterial color="#334155" /></mesh>
-        <OfficeChair position={[7.85, 0, -15.6]} rotationY={0} color="#581c87" />
-        <OfficeChair position={[7.15, 0, -13.2]} rotationY={Math.PI} color="#64748b" />
-        <OfficeChair position={[8.55, 0, -13.2]} rotationY={Math.PI} color="#64748b" />
-        <mesh position={[10.35, 0.65, -17.4]}><boxGeometry args={[0.85, 1.3, 0.6]} /><meshStandardMaterial color="#475569" /></mesh>
-        <DeskLamp position={[6.95, 0.77, -14.5]} />
+        <ExecutiveDesk position={[7.85, 0, -14.7]} width={2.55} depth={1.06} woodColor="#6b4423" metalColor="#cbd5e1" />
+        <ExecutiveChair position={[7.85, 0, -15.6]} rotationY={0} leatherColor="#4a2b1d" metalColor="#e2e8f0" />
+        <ExecutiveChair position={[7.1, 0, -13.2]} rotationY={Math.PI} leatherColor="#334155" metalColor="#cbd5e1" />
+        <ExecutiveChair position={[8.6, 0, -13.2]} rotationY={Math.PI} leatherColor="#334155" metalColor="#cbd5e1" />
+        <mesh position={[10.35, 0.65, -17.4]}><boxGeometry args={[0.85, 1.3, 0.6]} /><meshStandardMaterial color="#3f2716" /></mesh>
+        <DeskLamp position={[6.95, 0.785, -14.5]} />
         <LiveMonitor emp={EMPLOYEES.find((e) => e.id === 'hr')!} />
         <Plant position={[5.4, 0, -17.6]} variant="snake" scale={1.1} />
       </group>
 
-      {/* ---- 3B. PROJECT MANAGER CABIN (X: +11.2..+18.9) — Rohan Mehta ---- */}
+      {/* ---- 3B. PROJECT MANAGER CABIN (X: +11.2..+18.9) — Luxury Executive Desk & Leather Chairs ---- */}
       <group onClick={(e) => { e.stopPropagation(); openHR(true); }}>
-        <mesh position={[15.05, 0.74, -14.7]} castShadow receiveShadow><boxGeometry args={[2.3, 0.06, 1.0]} /><meshStandardMaterial color="#c9a176" roughness={0.5} /></mesh>
-        <mesh position={[14.02, 0.36, -14.7]}><boxGeometry args={[0.09, 0.72, 0.88]} /><meshStandardMaterial color="#334155" /></mesh>
-        <mesh position={[16.08, 0.36, -14.7]}><boxGeometry args={[0.09, 0.72, 0.88]} /><meshStandardMaterial color="#334155" /></mesh>
-        <OfficeChair position={[15.05, 0, -15.6]} rotationY={0} color="#0f4c81" />
-        <OfficeChair position={[14.35, 0, -13.2]} rotationY={Math.PI} color="#64748b" />
-        <OfficeChair position={[15.75, 0, -13.2]} rotationY={Math.PI} color="#64748b" />
-        <mesh position={[17.85, 0.65, -17.4]}><boxGeometry args={[0.85, 1.3, 0.6]} /><meshStandardMaterial color="#334155" /></mesh>
-        <DeskLamp position={[14.15, 0.77, -14.5]} />
+        <ExecutiveDesk position={[15.05, 0, -14.7]} width={2.55} depth={1.06} woodColor="#4a2e1a" metalColor="#cbd5e1" />
+        <ExecutiveChair position={[15.05, 0, -15.6]} rotationY={0} leatherColor="#1f2937" metalColor="#e2e8f0" />
+        <ExecutiveChair position={[14.3, 0, -13.2]} rotationY={Math.PI} leatherColor="#334155" metalColor="#cbd5e1" />
+        <ExecutiveChair position={[15.8, 0, -13.2]} rotationY={Math.PI} leatherColor="#334155" metalColor="#cbd5e1" />
+        <mesh position={[17.85, 0.65, -17.4]}><boxGeometry args={[0.85, 1.3, 0.6]} /><meshStandardMaterial color="#3f2716" /></mesh>
+        <DeskLamp position={[14.15, 0.785, -14.5]} />
         <LiveMonitor emp={EMPLOYEES.find((e) => e.id === 'manager')!} />
         <mesh position={[15.05, 2.25, -18.75]}><boxGeometry args={[3.4, 1.85, 0.08]} /><meshStandardMaterial color="#cbd5e1" /></mesh>
         <mesh position={[15.05, 2.25, -18.7]}><planeGeometry args={[3.24, 1.7]} /><meshStandardMaterial map={sprintBoardTex} roughness={0.28} /></mesh>
@@ -551,22 +760,35 @@ export const OfficeFurniture: React.FC = () => {
       <group onClick={(e) => { e.stopPropagation(); openReception(true); }}>
         <mesh geometry={receptionBaseGeo} position={[0, 0, 12.2]} castShadow receiveShadow><meshStandardMaterial color="#f8fafc" roughness={0.35} /></mesh>
         <mesh geometry={receptionTopGeo} position={[0, 1.08, 12.2]} castShadow receiveShadow><meshStandardMaterial color="#a17347" roughness={0.42} /></mesh>
-        {/* Reception desk nameplate & check-in tablet */}
         <mesh position={[-0.75, 1.23, 13.78]}><boxGeometry args={[0.52, 0.14, 0.06]} /><meshStandardMaterial color="#0f172a" /></mesh>
         <Text position={[-0.75, 1.23, 13.82]} fontSize={0.06} color="#f8fafc" anchorX="center" anchorY="middle">RECEPTION</Text>
         <OfficeChair position={[0, 0, 12.2]} rotationY={0} color="#9f1239" />
         <LiveMonitor emp={EMPLOYEES.find((e) => e.id === 'receptionist')!} />
 
-        {/* Visitor Lounge Seating */}
+        {/* Visitor Lounge: Crisp Raised Rug + Grounded Designer Sofa + Walnut/Glass Coffee Table */}
         <group position={[-13.0, 0, 15.2]}>
-          <mesh position={[0, 0.36, 0]} castShadow><boxGeometry args={[3.6, 0.42, 1.1]} /><meshStandardMaterial color="#475569" roughness={0.85} /></mesh>
-          <mesh position={[0, 0.75, 0.42]}><boxGeometry args={[3.6, 0.62, 0.28]} /><meshStandardMaterial color="#334155" roughness={0.85} /></mesh>
-          <mesh position={[0, 0.34, -1.65]}><boxGeometry args={[1.9, 0.09, 0.85]} /><meshStandardMaterial color="#d6b892" /></mesh>
-          <mesh position={[0, 0.15, -1.65]}><boxGeometry args={[1.4, 0.3, 0.5]} /><meshStandardMaterial color="#1e293b" /></mesh>
+          <mesh position={[0, 0.025, -0.7]} receiveShadow>
+            <boxGeometry args={[5.2, 0.034, 4.4]} />
+            <meshStandardMaterial map={bossRugTex} roughness={0.92} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+          </mesh>
+          <DesignerSofa position={[0, 0.042, 0.4]} rotationY={Math.PI} width={3.6} fabricColor="#475569" pillowColor="#0ea5e9" />
+          {/* Sleek grounded 4-leg walnut & glass coffee table */}
+          <group position={[0, 0.042, -1.25]}>
+            {[
+              [-0.82, -0.34],
+              [0.82, -0.34],
+              [-0.82, 0.34],
+              [0.82, 0.34],
+            ].map(([lx, lz], i) => (
+              <mesh key={i} position={[lx, 0.19, lz]}><cylinderGeometry args={[0.032, 0.025, 0.38, 8]} /><meshStandardMaterial color="#1e293b" metalness={0.6} /></mesh>
+            ))}
+            <mesh position={[0, 0.4, 0]} castShadow><boxGeometry args={[1.9, 0.05, 0.88]} /><meshStandardMaterial color="#a17347" roughness={0.38} /></mesh>
+            <mesh position={[-0.35, 0.44, 0.05]}><boxGeometry args={[0.42, 0.03, 0.3]} /><meshStandardMaterial color="#f8fafc" /></mesh>
+          </group>
         </group>
         <Plant position={[6.5, 0, 17.2]} variant="monstera" scale={1.28} />
         <Plant position={[-6.8, 0, 17.2]} variant="snake" scale={1.25} />
-        <FloorLamp position={[-10.4, 0, 16.5]} />
+        <FloorLamp position={[-10.1, 0, 16.5]} />
       </group>
 
       {/* ---- 5. CONFERENCE / WAR ROOM ---- */}
@@ -639,13 +861,29 @@ export const OfficeFurniture: React.FC = () => {
         ))}
       </group>
 
-      {/* ---- 8. GAMING & RELAXATION LOUNGE ---- */}
+      {/* ---- 8. GAMING & RELAXATION LOUNGE (Zero-blur raised rug + Designer Sofa + grounded beanbags!) ---- */}
       <group>
-        <mesh position={[21.8, 0.015, 12.2]} receiveShadow><boxGeometry args={[10.5, 0.03, 9.6]} /><meshStandardMaterial map={gamingRugTex} roughness={0.95} /></mesh>
-        <mesh position={[21.4, 0.38, 13.8]} castShadow><boxGeometry args={[4.4, 0.44, 1.15]} /><meshStandardMaterial color="#4f46e5" roughness={0.85} /></mesh>
-        <mesh position={[21.4, 0.78, 14.28]}><boxGeometry args={[4.4, 0.62, 0.28]} /><meshStandardMaterial color="#4338ca" roughness={0.85} /></mesh>
-        <mesh position={[17.8, 0.38, 12.0]} scale={[1.25, 0.74, 1.15]}><sphereGeometry args={[0.56, 10, 8]} /><meshStandardMaterial color="#f59e0b" roughness={0.9} /></mesh>
-        <mesh position={[24.8, 0.38, 13.2]} scale={[1.25, 0.74, 1.15]}><sphereGeometry args={[0.56, 10, 8]} /><meshStandardMaterial color="#ec4899" roughness={0.9} /></mesh>
+        <mesh position={[21.8, 0.025, 12.2]} receiveShadow>
+          <boxGeometry args={[10.5, 0.034, 9.6]} />
+          <meshStandardMaterial map={gamingRugTex} roughness={0.92} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+        </mesh>
+        {/* Grounded Designer Indigo Sofa facing big TV (+Z) */}
+        <DesignerSofa position={[21.4, 0.042, 13.8]} rotationY={0} width={4.2} fabricColor="#3730a3" pillowColor="#f59e0b" />
+        {/* Grounded plush beanbags sitting flush on rug (y = 0.042) */}
+        <mesh position={[17.8, 0.36, 12.0]} scale={[1.25, 0.62, 1.15]}><sphereGeometry args={[0.52, 12, 10]} /><meshStandardMaterial color="#f59e0b" roughness={0.9} /></mesh>
+        <mesh position={[24.8, 0.36, 13.2]} scale={[1.25, 0.62, 1.15]}><sphereGeometry args={[0.52, 12, 10]} /><meshStandardMaterial color="#ec4899" roughness={0.9} /></mesh>
+        {/* Sleek lounge coffee table between sofa & TV */}
+        <group position={[21.4, 0.042, 15.8]}>
+          {[
+            [-0.72, -0.32],
+            [0.72, -0.32],
+            [-0.72, 0.32],
+            [0.72, 0.32],
+          ].map(([lx, lz], i) => (
+            <mesh key={i} position={[lx, 0.16, lz]}><cylinderGeometry args={[0.028, 0.022, 0.32, 8]} /><meshStandardMaterial color="#1e293b" /></mesh>
+          ))}
+          <mesh position={[0, 0.34, 0]} castShadow><boxGeometry args={[1.65, 0.05, 0.78]} /><meshStandardMaterial color="#5c3a21" roughness={0.4} /></mesh>
+        </group>
         {/* TV console + Game Console Box + 2 Controllers + Crisp Game Screen */}
         <mesh position={[21.4, 0.36, 17.6]}><boxGeometry args={[3.6, 0.6, 0.58]} /><meshStandardMaterial color="#1e293b" /></mesh>
         <mesh position={[20.5, 0.7, 17.55]}><boxGeometry args={[0.52, 0.1, 0.36]} /><meshStandardMaterial color="#0f172a" /></mesh>

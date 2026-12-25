@@ -316,7 +316,8 @@ export const OfficeEnvironment: React.FC<OfficeEnvironmentProps> = ({ lighting, 
         shadow-camera-bottom={-36}
         shadow-camera-near={4}
         shadow-camera-far={135}
-        shadow-bias={-0.0007}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.045}
       />
 
       {/* Soft rounded drifting coastal clouds */}

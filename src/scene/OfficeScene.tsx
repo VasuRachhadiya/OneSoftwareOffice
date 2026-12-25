@@ -17,7 +17,7 @@ export const OfficeScene: React.FC = () => {
 
   const lighting = useMemo(() => getLightingProfile(timeMode), [timeMode]);
   const dpr: [number, number] =
-    quality === 'ultra' ? [1, 2] : quality === 'balanced' ? [1, 1.5] : [0.75, 1];
+    quality === 'ultra' ? [1, 2] : quality === 'balanced' ? [1, 1.75] : [1, 1.2];
 
   if (contextLost) {
     return (
