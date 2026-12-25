@@ -86,7 +86,7 @@ export const TopHud: React.FC = () => {
               ? `Building ${currentProject?.name ?? ''} (${doneCount}/10)`
               : currentProject
                 ? `Latest: ${currentProject.name}`
-                : '13 AI Employees Ready'}
+                : '34 Active • 3 On Leave'}
           </div>
         </div>
       </div>

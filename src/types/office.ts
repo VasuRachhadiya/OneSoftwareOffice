@@ -9,11 +9,16 @@ export type EmployeeId =
   | 'qa'
   | 'security'
   | 'devops'
+  | 'boss'
   | 'hr'
+  | 'manager'
   | 'receptionist'
   | 'doorman';
 
-export type BuilderEmployeeId = Exclude<EmployeeId, 'hr' | 'receptionist' | 'doorman'>;
+export type BuilderEmployeeId = Exclude<
+  EmployeeId,
+  'boss' | 'hr' | 'manager' | 'receptionist' | 'doorman'
+>;
 
 export type EmployeeStatus = 'idle' | 'working' | 'waiting' | 'done';
 
@@ -36,7 +41,7 @@ export type ShoeStyle = 'sneakers' | 'loafers' | 'formal' | 'boots';
 
 export type AccessoryType = 'glasses' | 'headphones' | 'lanyard' | 'watch' | 'cap' | 'badge';
 
-export type ActivityZone = 'desk' | 'coffee' | 'lunch' | 'gaming' | 'reception' | 'door' | 'hr';
+export type ActivityZone = 'desk' | 'coffee' | 'lunch' | 'gaming' | 'reception' | 'door' | 'hr' | 'manager' | 'boss';
 
 export interface EmployeeAppearance {
   skinTone: string;

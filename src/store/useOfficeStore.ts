@@ -67,30 +67,32 @@ const createInitialEmployees = (): Record<EmployeeId, EmployeeRuntimeState> => {
     const startZone =
       emp.id === 'hr'
         ? 'hr'
-        : emp.id === 'receptionist'
-          ? 'reception'
-          : emp.id === 'doorman'
-            ? 'door'
-            : 'desk';
-    const isCasualBreak = emp.isBuilder && i % 4 === 2;
+        : emp.id === 'manager'
+          ? 'manager'
+          : emp.id === 'boss'
+            ? 'boss'
+            : emp.id === 'receptionist'
+              ? 'reception'
+              : emp.id === 'doorman'
+                ? 'door'
+                : 'desk';
+    const isCasualBreak = false; // Keep every employee seated at their desk by default on load!
     const wp = isCasualBreak ? BREAK_WAYPOINTS[i % BREAK_WAYPOINTS.length] : null;
     state[emp.id] = {
       status: 'idle',
-      expression: emp.id === 'doorman' || emp.id === 'receptionist' ? 'happy' : 'relaxed',
+      expression: emp.id === 'doorman' || emp.id === 'receptionist' || emp.id === 'boss' ? 'happy' : 'relaxed',
       progress: 0,
       currentTask: emp.isBuilder
-        ? isCasualBreak
-          ? wp?.zone === 'coffee'
-            ? 'Grabbing a fresh espresso'
-            : wp?.zone === 'gaming'
-              ? 'Taking a quick game break'
-              : 'Relaxing in the cafeteria'
-          : 'Ready at workstation'
-        : emp.id === 'hr'
-          ? 'Reviewing team sprint capacity'
-          : emp.id === 'receptionist'
-            ? 'Monitoring incoming client briefs'
-            : 'Welcoming visitors & checking API link',
+        ? 'Ready at workstation'
+        : emp.id === 'boss'
+          ? 'Reviewing studio KPIs & directing teams'
+          : emp.id === 'hr'
+            ? 'Tracking team roster & leave schedule'
+            : emp.id === 'manager'
+              ? 'Coordinating sprint deadlines & velocity'
+              : emp.id === 'receptionist'
+                ? 'Monitoring incoming client briefs'
+                : 'Welcoming visitors & checking API link',
       thoughtLog: [
         `${emp.name} (${emp.shortRole}) online and synced with OneSoftwareOffice.`,
       ],
@@ -537,7 +539,11 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
   focusEmployeeMonitor: (id) => {
     const emp = EMPLOYEE_MAP[id];
     if (!emp) return;
-    if (id === 'hr') {
+    if (id === 'boss') {
+      get().goToRoom('boss');
+      return;
+    }
+    if (id === 'hr' || id === 'manager') {
       get().goToRoom('hr');
       set({ openHRPanel: true, openReceptionPanel: false, openDoormanPopover: false });
       return;

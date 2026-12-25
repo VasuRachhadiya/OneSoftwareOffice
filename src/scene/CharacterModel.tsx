@@ -1,23 +1,214 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { useOfficeStore } from '../store/useOfficeStore';
-import type { EmployeeStaticProfile, EmployeeStatus } from '../types/office';
-import { getFaceTexture } from './textures';
+import type { EmployeeStaticProfile, EmployeeStatus, HairStyle } from '../types/office';
 
 const STATUS_META: Record<EmployeeStatus, { label: string; color: string }> = {
-  idle: { label: 'Idle', color: '#64748b' },
+  idle: { label: 'Active', color: '#10b981' },
   working: { label: 'Working', color: '#0ea5e9' },
   waiting: { label: 'Waiting', color: '#f59e0b' },
   done: { label: 'Done', color: '#22c55e' },
 };
+
+/**
+ * Clean, warm, natural 3D sculpted face (inspired by OneSoftwareCompany):
+ * soft eyes with white catchlights, brows, sculpted nose, warm curved smile — ZERO flat square patch!
+ */
+export const SculptedFace: React.FC<{
+  headRadius?: number;
+  skinColor: string;
+  browColor: string;
+  expression?: 'focused' | 'happy' | 'thinking' | 'celebrating' | 'relaxed';
+  mustache?: boolean;
+}> = ({ headRadius = 0.175, skinColor, browColor, expression = 'happy', mustache = false }) => {
+  const s = headRadius / 0.175;
+  const mouthRot =
+    expression === 'focused'
+      ? Math.PI
+      : expression === 'celebrating'
+        ? Math.PI * 1.08
+        : Math.PI * 1.15;
+  const mouthArc = expression === 'focused' ? Math.PI * 0.45 : Math.PI * 0.7;
+
+  return (
+    <group scale={s}>
+      {[-0.056, 0.056].map((ex) => (
+        <group key={ex}>
+          <mesh position={[ex, 0.016, 0.165]}>
+            <sphereGeometry args={[0.017, 10, 8]} />
+            <meshStandardMaterial color="#231914" roughness={0.35} />
+          </mesh>
+          <mesh position={[ex + 0.005, 0.022, 0.179]}>
+            <sphereGeometry args={[0.005, 6, 6]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+          <mesh
+            position={[ex, 0.052, 0.162]}
+            rotation={[0, 0, ex < 0 ? (expression === 'focused' ? -0.1 : 0.1) : expression === 'focused' ? 0.1 : -0.1]}
+          >
+            <boxGeometry args={[0.05, 0.011, 0.012]} />
+            <meshStandardMaterial color={browColor} roughness={0.8} />
+          </mesh>
+        </group>
+      ))}
+      {/* Subtle sculpted nose */}
+      <mesh position={[0, -0.014, 0.176]} scale={[0.9, 1.05, 0.8]}>
+        <sphereGeometry args={[0.018, 8, 8]} />
+        <meshStandardMaterial color={skinColor} roughness={0.72} />
+      </mesh>
+      {/* Warm natural smile / focused mouth */}
+      <mesh position={[0, expression === 'focused' ? -0.056 : -0.044, 0.163]} rotation={[0, 0, mouthRot]}>
+        <torusGeometry args={[0.036, 0.006, 6, 14, mouthArc]} />
+        <meshStandardMaterial color="#a8554d" roughness={0.65} />
+      </mesh>
+      {mustache && (
+        <mesh position={[0, -0.028, 0.173]}>
+          <boxGeometry args={[0.075, 0.018, 0.014]} />
+          <meshStandardMaterial color={browColor} roughness={0.82} />
+        </mesh>
+      )}
+    </group>
+  );
+};
+
+/** Rounded, realistic hairstyle meshes centered on head sphere origin (0,0,0), face pointing +Z */
+export const RoundedHair: React.FC<{
+  style: HairStyle | 'crop' | 'sidepart' | 'waves';
+  color: string;
+}> = ({ style, color }) => {
+  switch (style) {
+    case 'bob':
+      return (
+        <group>
+          <mesh position={[0, 0.065, -0.03]}>
+            <sphereGeometry args={[0.178, 16, 14]} />
+            <meshStandardMaterial color={color} roughness={0.82} />
+          </mesh>
+          {[-0.145, 0.145].map((hx) => (
+            <mesh key={hx} position={[hx, -0.06, -0.06]}>
+              <capsuleGeometry args={[0.042, 0.13, 6, 8]} />
+              <meshStandardMaterial color={color} roughness={0.84} />
+            </mesh>
+          ))}
+        </group>
+      );
+    case 'ponytail':
+      return (
+        <group>
+          <mesh position={[0, 0.065, -0.025]}>
+            <sphereGeometry args={[0.176, 16, 14]} />
+            <meshStandardMaterial color={color} roughness={0.82} />
+          </mesh>
+          <mesh position={[0, -0.02, -0.19]} rotation={[-0.55, 0, 0]}>
+            <capsuleGeometry args={[0.058, 0.22, 6, 8]} />
+            <meshStandardMaterial color={color} roughness={0.84} />
+          </mesh>
+        </group>
+      );
+    case 'bun':
+      return (
+        <group>
+          <mesh position={[0, 0.065, -0.025]}>
+            <sphereGeometry args={[0.176, 16, 14]} />
+            <meshStandardMaterial color={color} roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 0.16, -0.13]}>
+            <sphereGeometry args={[0.088, 12, 10]} />
+            <meshStandardMaterial color={color} roughness={0.85} />
+          </mesh>
+        </group>
+      );
+    case 'curly':
+      return (
+        <group>
+          {[
+            [0, 0.1, -0.03, 0.13],
+            [-0.11, 0.08, -0.05, 0.09],
+            [0.11, 0.08, -0.05, 0.09],
+            [0, 0.07, -0.13, 0.095],
+            [-0.08, 0.14, 0.01, 0.08],
+            [0.08, 0.14, 0.01, 0.08],
+          ].map(([cx, cy, cz, r], i) => (
+            <mesh key={i} position={[cx, cy, cz]}>
+              <sphereGeometry args={[r, 10, 8]} />
+              <meshStandardMaterial color={color} roughness={0.9} />
+            </mesh>
+          ))}
+        </group>
+      );
+    case 'waves':
+      return (
+        <group>
+          <mesh position={[0, 0.065, -0.028]}>
+            <sphereGeometry args={[0.178, 16, 14]} />
+            <meshStandardMaterial color={color} roughness={0.82} />
+          </mesh>
+          <mesh position={[0, -0.08, -0.135]} rotation={[0.22, 0, 0]}>
+            <capsuleGeometry args={[0.11, 0.1, 6, 10]} />
+            <meshStandardMaterial color={color} roughness={0.85} />
+          </mesh>
+        </group>
+      );
+    case 'fade':
+      return (
+        <mesh position={[0, 0.095, -0.015]} scale={[0.96, 0.68, 0.98]}>
+          <sphereGeometry args={[0.176, 14, 12]} />
+          <meshStandardMaterial color={color} roughness={0.85} />
+        </mesh>
+      );
+    case 'spiky':
+    case 'parted':
+    case 'sidepart':
+      return (
+        <group>
+          <mesh position={[0, 0.07, -0.025]} scale={[1.0, 0.88, 1.02]}>
+            <sphereGeometry args={[0.176, 16, 14]} />
+            <meshStandardMaterial color={color} roughness={0.78} />
+          </mesh>
+          <mesh position={[0.04, 0.155, 0.01]} rotation={[-0.08, -0.2, -0.08]}>
+            <capsuleGeometry args={[0.045, 0.14, 6, 8]} />
+            <meshStandardMaterial color={color} roughness={0.76} />
+          </mesh>
+        </group>
+      );
+    case 'crop':
+    default:
+      return (
+        <mesh position={[0, 0.08, -0.025]} scale={[0.99, 0.82, 0.99]}>
+          <sphereGeometry args={[0.176, 14, 12]} />
+          <meshStandardMaterial color={color} roughness={0.84} />
+        </mesh>
+      );
+  }
+};
+
+/** Delicate slim wireframe eyeglasses centered around eyes facing +Z */
+export const WireframeGlasses: React.FC = () => (
+  <group position={[0, 0.016, 0.188]}>
+    {[-0.056, 0.056].map((gx) => (
+      <mesh key={gx} position={[gx, 0, 0]}>
+        <torusGeometry args={[0.036, 0.006, 8, 20]} />
+        <meshStandardMaterial color="#64748b" metalness={0.82} roughness={0.25} />
+      </mesh>
+    ))}
+    <mesh position={[0, 0.005, 0]}>
+      <boxGeometry args={[0.04, 0.008, 0.008]} />
+      <meshStandardMaterial color="#64748b" metalness={0.82} roughness={0.25} />
+    </mesh>
+  </group>
+);
 
 interface CharacterModelProps {
   profile: EmployeeStaticProfile;
   showLabels: boolean;
 }
 
+/**
+ * Smooth, rounded, naturally proportioned 3D employee character
+ * (modeled directly after OneSoftwareCompany/OfficePeople — zero blocky cube people!).
+ */
 export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLabels }) => {
   const runtime = useOfficeStore((s) => s.employees[profile.id]);
   const focusMonitor = useOfficeStore((s) => s.focusEmployeeMonitor);
@@ -33,17 +224,11 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
 
   const posRef = useRef(new THREE.Vector3(...profile.homePosition));
   const rotRef = useRef(profile.homeRotationY);
-
-  const faceTex = useMemo(
-    () => getFaceTexture(profile.appearance.skinTone, runtime.expression),
-    [profile.appearance.skinTone, runtime.expression]
-  );
-
   const ap = profile.appearance;
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    const t = state.clock.elapsedTime;
+    const t = state.clock.elapsedTime + profile.homePosition[0] * 0.37;
     const targetPos = runtime.targetPosition;
     const dx = targetPos[0] - posRef.current.x;
     const dz = targetPos[2] - posRef.current.z;
@@ -51,22 +236,25 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
     const isWalking = dist > 0.08;
 
     if (isWalking) {
-      const speed = 2.65;
+      const speed = 2.8;
       const step = Math.min(dist, speed * dt);
       posRef.current.x += (dx / dist) * step;
       posRef.current.z += (dz / dist) * step;
       const desiredRot = Math.atan2(dx, dz);
       rotRef.current = THREE.MathUtils.lerp(rotRef.current, desiredRot, Math.min(1, dt * 8));
     } else {
-      const desiredRot =
+      const isHomeStation =
         runtime.targetZone === 'desk' ||
         runtime.targetZone === 'hr' ||
+        runtime.targetZone === 'manager' ||
+        runtime.targetZone === 'boss' ||
         runtime.targetZone === 'reception' ||
-        runtime.targetZone === 'door'
-          ? profile.homeRotationY
-          : runtime.targetZone === 'gaming'
-            ? 0
-            : Math.PI * 0.5;
+        runtime.targetZone === 'door';
+      const desiredRot = isHomeStation
+        ? profile.homeRotationY
+        : runtime.targetZone === 'gaming'
+          ? 0
+          : Math.PI * 0.5;
       rotRef.current = THREE.MathUtils.lerp(rotRef.current, desiredRot, Math.min(1, dt * 6));
     }
 
@@ -80,65 +268,67 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
       ((profile.seatedAtHome &&
         (runtime.targetZone === 'desk' ||
           runtime.targetZone === 'hr' ||
+          runtime.targetZone === 'manager' ||
+          runtime.targetZone === 'boss' ||
           runtime.targetZone === 'reception')) ||
         runtime.targetZone === 'lunch');
 
     if (bodyRef.current) {
-      const targetY = isSeated ? -0.19 : 0;
-      const bounce =
+      const baseY = isSeated ? -0.14 : 0;
+      const bob =
         runtime.expression === 'celebrating' && !isWalking
-          ? Math.abs(Math.sin(t * 7 + profile.homePosition[0])) * 0.1
+          ? Math.abs(Math.sin(t * 6.5)) * 0.07
           : isWalking
-            ? Math.abs(Math.sin(t * 9)) * 0.04
-            : Math.sin(t * 1.8 + profile.homePosition[2]) * 0.012;
-      bodyRef.current.position.y = THREE.MathUtils.lerp(bodyRef.current.position.y, targetY + bounce, Math.min(1, dt * 9));
+            ? Math.abs(Math.sin(t * 9)) * 0.035
+            : Math.sin(t * 1.4) * 0.008;
+      bodyRef.current.position.y = THREE.MathUtils.lerp(bodyRef.current.position.y, baseY + bob, Math.min(1, dt * 9));
     }
 
     if (headRef.current) {
       if (runtime.status === 'working' && !isWalking) {
-        headRef.current.rotation.x = 0.08 + Math.sin(t * 4.2 + profile.homePosition[0]) * 0.04;
-        headRef.current.rotation.y = Math.sin(t * 1.9 + profile.homePosition[2]) * 0.12;
-      } else if (runtime.expression === 'celebrating') {
-        headRef.current.rotation.x = -0.06;
-        headRef.current.rotation.y = Math.sin(t * 5) * 0.15;
+        headRef.current.rotation.x = 0.07 + Math.sin(t * 3.8) * 0.03;
+        headRef.current.rotation.y = Math.sin(t * 1.5) * 0.14;
+      } else if (profile.id === 'boss' || profile.id === 'doorman') {
+        headRef.current.rotation.x = 0;
+        headRef.current.rotation.y = Math.sin(t * 0.55) * 0.28;
       } else {
         headRef.current.rotation.x = 0;
-        headRef.current.rotation.y = Math.sin(t * 0.9 + profile.homePosition[0]) * 0.08;
+        headRef.current.rotation.y = Math.sin(t * 0.8) * 0.1;
       }
     }
 
-    // Arms & legs animation
     if (leftArmRef.current && rightArmRef.current) {
       if (isWalking) {
-        const swing = Math.sin(t * 9) * 0.45;
+        const swing = Math.sin(t * 9) * 0.42;
         leftArmRef.current.rotation.x = swing;
         rightArmRef.current.rotation.x = -swing;
-      } else if (runtime.status === 'working' && isSeated) {
-        leftArmRef.current.rotation.x = -0.82 + Math.sin(t * 14 + 0.5) * 0.09;
-        rightArmRef.current.rotation.x = -0.82 + Math.sin(t * 14 + 2.1) * 0.09;
+      } else if ((runtime.status === 'working' || profile.id === 'boss' || profile.id === 'hr' || profile.id === 'manager') && isSeated) {
+        const typeBounce = Math.sin(t * (runtime.status === 'working' ? 11 : 4.5)) * 0.055;
+        leftArmRef.current.rotation.x = -0.96 + typeBounce;
+        rightArmRef.current.rotation.x = -0.96 - typeBounce;
       } else if (runtime.expression === 'celebrating') {
-        leftArmRef.current.rotation.x = -2.4 + Math.sin(t * 8) * 0.25;
-        rightArmRef.current.rotation.x = -2.4 - Math.sin(t * 8) * 0.25;
+        leftArmRef.current.rotation.x = -2.35 + Math.sin(t * 7) * 0.2;
+        rightArmRef.current.rotation.x = -2.35 - Math.sin(t * 7) * 0.2;
       } else if (runtime.targetZone === 'coffee') {
         leftArmRef.current.rotation.x = -0.1;
-        rightArmRef.current.rotation.x = -0.95; // holding mug
+        rightArmRef.current.rotation.x = -0.82;
       } else if (isSeated) {
-        leftArmRef.current.rotation.x = -0.45;
-        rightArmRef.current.rotation.x = -0.45;
+        leftArmRef.current.rotation.x = -0.78 + Math.sin(t * 1.6) * 0.02;
+        rightArmRef.current.rotation.x = -0.78 - Math.sin(t * 1.6) * 0.02;
       } else {
-        leftArmRef.current.rotation.x = Math.sin(t * 1.4) * 0.05;
-        rightArmRef.current.rotation.x = -Math.sin(t * 1.4) * 0.05;
+        leftArmRef.current.rotation.x = Math.sin(t * 1.3) * 0.04;
+        rightArmRef.current.rotation.x = -Math.sin(t * 1.3) * 0.04;
       }
     }
 
     if (leftLegRef.current && rightLegRef.current) {
       if (isWalking) {
-        const swing = Math.sin(t * 9) * 0.42;
+        const swing = Math.sin(t * 9) * 0.38;
         leftLegRef.current.rotation.x = -swing;
         rightLegRef.current.rotation.x = swing;
       } else if (isSeated) {
-        leftLegRef.current.rotation.x = -1.42;
-        rightLegRef.current.rotation.x = -1.42;
+        leftLegRef.current.rotation.x = -1.48;
+        rightLegRef.current.rotation.x = -1.48;
       } else {
         leftLegRef.current.rotation.x = 0;
         rightLegRef.current.rotation.x = 0;
@@ -147,6 +337,8 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
   });
 
   const statusMeta = STATUS_META[runtime.status];
+  const isSneaker = ap.shoeStyle === 'sneakers';
+  const shoeH = ap.shoeStyle === 'boots' ? 0.13 : isSneaker ? 0.095 : 0.075;
 
   const handleClick = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
@@ -167,190 +359,202 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({ profile, showLab
       onPointerOut={() => { document.body.style.cursor = 'default'; }}
     >
       <group ref={bodyRef}>
-        {/* Shoes + Legs (hip pivots at y=0.62; shoes rest flush at y=0.00) */}
-        <group ref={leftLegRef} position={[-0.1, 0.62, 0]}>
-          <mesh position={[0, -0.26, 0]} castShadow>
-            <boxGeometry args={[0.14, 0.52, 0.14]} />
-            <meshStandardMaterial color={ap.pantsColor} roughness={0.82} />
+        {/* Smooth rounded cylinder legs + sculpted realistic shoes (resting flush at y = 0) */}
+        <group ref={leftLegRef} position={[-0.125, 0.68, 0]}>
+          <mesh position={[0, -0.32, 0]} castShadow>
+            <cylinderGeometry args={[0.078, 0.068, 0.62, 12]} />
+            <meshStandardMaterial color={ap.pantsColor} roughness={0.8} />
           </mesh>
-          <mesh position={[0, -0.57, 0.04]} castShadow>
-            <boxGeometry args={[0.15, 0.1, 0.22]} />
-            <meshStandardMaterial color={ap.shoeColor} roughness={ap.shoeStyle === 'formal' ? 0.35 : 0.7} />
+          <mesh position={[0, -0.68 + shoeH / 2, 0.045]} castShadow>
+            <boxGeometry args={[0.125, shoeH, ap.shoeStyle === 'formal' ? 0.25 : 0.22]} />
+            <meshStandardMaterial color={ap.shoeColor} roughness={ap.shoeStyle === 'formal' ? 0.28 : 0.62} />
           </mesh>
-        </group>
-        <group ref={rightLegRef} position={[0.1, 0.62, 0]}>
-          <mesh position={[0, -0.26, 0]} castShadow>
-            <boxGeometry args={[0.14, 0.52, 0.14]} />
-            <meshStandardMaterial color={ap.pantsColor} roughness={0.82} />
-          </mesh>
-          <mesh position={[0, -0.57, 0.04]} castShadow>
-            <boxGeometry args={[0.15, 0.1, 0.22]} />
-            <meshStandardMaterial color={ap.shoeColor} roughness={ap.shoeStyle === 'formal' ? 0.35 : 0.7} />
-          </mesh>
+          {isSneaker && (
+            <mesh position={[0, -0.67, 0.045]}>
+              <boxGeometry args={[0.132, 0.025, 0.23]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.5} />
+            </mesh>
+          )}
         </group>
 
-        {/* Torso / Distinct Outfit */}
-        <mesh position={[0, 0.88, 0]} castShadow>
-          <boxGeometry args={[0.38, 0.54, 0.22]} />
-          <meshStandardMaterial color={ap.outfitColor} roughness={0.72} />
+        <group ref={rightLegRef} position={[0.125, 0.68, 0]}>
+          <mesh position={[0, -0.32, 0]} castShadow>
+            <cylinderGeometry args={[0.078, 0.068, 0.62, 12]} />
+            <meshStandardMaterial color={ap.pantsColor} roughness={0.8} />
+          </mesh>
+          <mesh position={[0, -0.68 + shoeH / 2, 0.045]} castShadow>
+            <boxGeometry args={[0.125, shoeH, ap.shoeStyle === 'formal' ? 0.25 : 0.22]} />
+            <meshStandardMaterial color={ap.shoeColor} roughness={ap.shoeStyle === 'formal' ? 0.28 : 0.62} />
+          </mesh>
+          {isSneaker && (
+            <mesh position={[0, -0.67, 0.045]}>
+              <boxGeometry args={[0.132, 0.025, 0.23]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.5} />
+            </mesh>
+          )}
+        </group>
+
+        {/* Rounded hips pelvis cap */}
+        <mesh position={[0, 0.69, 0]} castShadow>
+          <cylinderGeometry args={[0.18, 0.19, 0.14, 14]} />
+          <meshStandardMaterial color={ap.pantsColor} roughness={0.8} />
         </mesh>
 
-        {/* Outfit styling details (patterns / collars / lapels / trim) */}
-        {ap.pattern === 'stripe' && (
-          <mesh position={[0, 0.9, 0.114]}>
-            <boxGeometry args={[0.38, 0.09, 0.01]} />
-            <meshStandardMaterial color={ap.accentColor} />
+        {/* Tapered realistic torso (cylinder) */}
+        <mesh position={[0, 1.0, 0]} castShadow>
+          <cylinderGeometry args={[0.215, 0.178, 0.58, 16]} />
+          <meshStandardMaterial color={ap.outfitColor} roughness={0.68} />
+        </mesh>
+
+        {/* Layered inner shirt collar / lapel / tie / belt */}
+        {(ap.outfitType === 'blazer' || ap.outfitType === 'cardigan' || ap.outfitType === 'reception') && (
+          <mesh position={[0, 1.12, 0.145]} rotation={[0.12, 0, 0]}>
+            <boxGeometry args={[0.13, 0.26, 0.06]} />
+            <meshStandardMaterial color={ap.accentColor} roughness={0.52} />
           </mesh>
         )}
-        {ap.pattern === 'plaid' && (
-          <>
-            <mesh position={[0, 0.88, 0.114]}><boxGeometry args={[0.04, 0.52, 0.01]} /><meshStandardMaterial color={ap.accentColor} /></mesh>
-            <mesh position={[0, 0.92, 0.114]}><boxGeometry args={[0.37, 0.035, 0.01]} /><meshStandardMaterial color={ap.accentColor} /></mesh>
-          </>
-        )}
-        {(ap.outfitType === 'blazer' || ap.outfitType === 'doorman' || ap.outfitType === 'reception') && (
-          <mesh position={[0, 1.0, 0.114]}>
-            <boxGeometry args={[0.12, 0.26, 0.012]} />
-            <meshStandardMaterial color={ap.accentColor} />
+        {profile.id === 'boss' && (
+          <mesh position={[0, 1.05, 0.195]}>
+            <boxGeometry args={[0.044, 0.28, 0.02]} />
+            <meshStandardMaterial color="#0284c7" roughness={0.38} />
           </mesh>
         )}
-        {ap.outfitType === 'doorman' && (
+        {profile.id === 'doorman' && (
           <>
-            <mesh position={[-0.12, 1.04, 0.118]}><boxGeometry args={[0.04, 0.04, 0.01]} /><meshStandardMaterial color="#fbbf24" metalness={0.8} roughness={0.2} /></mesh>
-            <mesh position={[0.12, 1.04, 0.118]}><boxGeometry args={[0.04, 0.04, 0.01]} /><meshStandardMaterial color="#fbbf24" metalness={0.8} roughness={0.2} /></mesh>
+            <mesh position={[0, 0.72, 0]}>
+              <cylinderGeometry args={[0.2, 0.2, 0.065, 16]} />
+              <meshStandardMaterial color="#0f172a" roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 0.72, 0.195]}>
+              <boxGeometry args={[0.075, 0.055, 0.025]} />
+              <meshStandardMaterial color="#fbbf24" metalness={0.88} roughness={0.22} />
+            </mesh>
+            <mesh position={[0.1, 1.12, 0.19]}>
+              <boxGeometry args={[0.055, 0.07, 0.018]} />
+              <meshStandardMaterial color="#fbbf24" metalness={0.9} roughness={0.2} />
+            </mesh>
           </>
         )}
         {ap.accessories.includes('lanyard') && (
-          <mesh position={[0, 0.95, 0.118]}>
-            <boxGeometry args={[0.03, 0.22, 0.01]} />
-            <meshStandardMaterial color={profile.accentColor} />
-            <mesh position={[0, -0.14, 0.008]}>
-              <boxGeometry args={[0.07, 0.09, 0.01]} />
-              <meshStandardMaterial color="#f8fafc" />
-            </mesh>
+          <mesh position={[0.085, 1.06, 0.185]}>
+            <boxGeometry args={[0.045, 0.08, 0.015]} />
+            <meshStandardMaterial color={profile.accentColor} emissive={profile.accentColor} emissiveIntensity={0.2} />
           </mesh>
         )}
 
-        {/* Arms (shoulder pivots at y=1.12 for clean typing/celebrating/holding coffee) */}
-        <group ref={leftArmRef} position={[-0.25, 1.12, 0]}>
-          <mesh position={[0, -0.2, 0]} castShadow>
-            <boxGeometry args={[0.11, 0.42, 0.11]} />
-            <meshStandardMaterial color={ap.outfitColor} roughness={0.72} />
+        {/* Smooth capsule arms with rounded hands */}
+        <group ref={leftArmRef} position={[-0.245, 1.21, 0]}>
+          <mesh position={[0, -0.19, 0]} castShadow>
+            <capsuleGeometry args={[0.055, 0.34, 6, 10]} />
+            <meshStandardMaterial color={ap.outfitColor} roughness={0.7} />
           </mesh>
-          <mesh position={[0, -0.44, 0]}>
-            <sphereGeometry args={[0.055, 8, 8]} />
+          <mesh position={[0, -0.39, 0]}>
+            <sphereGeometry args={[0.05, 10, 8]} />
             <meshStandardMaterial color={ap.skinTone} roughness={0.65} />
           </mesh>
+          {ap.accessories.includes('watch') && (
+            <mesh position={[0, -0.34, 0]}>
+              <cylinderGeometry args={[0.056, 0.056, 0.026, 12]} />
+              <meshStandardMaterial color={profile.id === 'boss' ? '#fbbf24' : '#64748b'} metalness={0.85} roughness={0.22} />
+            </mesh>
+          )}
         </group>
-        <group ref={rightArmRef} position={[0.25, 1.12, 0]}>
-          <mesh position={[0, -0.2, 0]} castShadow>
-            <boxGeometry args={[0.11, 0.42, 0.11]} />
-            <meshStandardMaterial color={ap.outfitColor} roughness={0.72} />
+
+        <group ref={rightArmRef} position={[0.245, 1.21, 0]}>
+          <mesh position={[0, -0.19, 0]} castShadow>
+            <capsuleGeometry args={[0.055, 0.34, 6, 10]} />
+            <meshStandardMaterial color={ap.outfitColor} roughness={0.7} />
           </mesh>
-          <mesh position={[0, -0.44, 0]}>
-            <sphereGeometry args={[0.055, 8, 8]} />
+          <mesh position={[0, -0.39, 0]}>
+            <sphereGeometry args={[0.05, 10, 8]} />
             <meshStandardMaterial color={ap.skinTone} roughness={0.65} />
           </mesh>
-          {/* Coffee mug in hand when taking a coffee break */}
           {runtime.targetZone === 'coffee' && (
-            <mesh position={[0, -0.44, 0.08]}>
-              <cylinderGeometry args={[0.045, 0.04, 0.1, 8]} />
-              <meshStandardMaterial color="#f8fafc" />
+            <mesh position={[0, -0.38, 0.08]}>
+              <cylinderGeometry args={[0.048, 0.042, 0.11, 10]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.3} />
             </mesh>
           )}
         </group>
 
-        {/* Head with dynamic facial expression canvas texture */}
-        <group ref={headRef} position={[0, 1.37, 0]}>
+        {/* Cylindrical Neck */}
+        <mesh position={[0, 1.34, 0]}>
+          <cylinderGeometry args={[0.065, 0.075, 0.13, 12]} />
+          <meshStandardMaterial color={ap.skinTone} roughness={0.68} />
+        </mesh>
+
+        {/* Smooth Sphere Head + Sculpted Face + Rounded Hairstyle */}
+        <group ref={headRef} position={[0, 1.52, 0.01]}>
           <mesh castShadow>
-            <boxGeometry args={[0.32, 0.32, 0.3]} />
-            <meshStandardMaterial color={ap.skinTone} roughness={0.62} />
-          </mesh>
-          {/* Face plane (+Z front of head) */}
-          <mesh position={[0, 0, 0.153]}>
-            <planeGeometry args={[0.28, 0.28]} />
-            <meshBasicMaterial map={faceTex} />
+            <sphereGeometry args={[0.175, 22, 18]} />
+            <meshStandardMaterial color={ap.skinTone} roughness={0.66} />
           </mesh>
 
-          {/* Distinct Hairstyles */}
-          <mesh position={[0, 0.16, -0.01]} castShadow>
-            <boxGeometry args={[0.34, 0.11, 0.33]} />
-            <meshStandardMaterial color={ap.hairColor} roughness={0.85} />
-          </mesh>
-          <mesh position={[0, 0.02, -0.155]}>
-            <boxGeometry args={[0.34, 0.28, 0.05]} />
-            <meshStandardMaterial color={ap.hairColor} roughness={0.85} />
-          </mesh>
-          {ap.hairStyle === 'bun' && (
-            <mesh position={[0, 0.16, -0.2]}>
-              <sphereGeometry args={[0.095, 10, 10]} />
-              <meshStandardMaterial color={ap.hairColor} roughness={0.85} />
-            </mesh>
-          )}
-          {ap.hairStyle === 'ponytail' && (
-            <mesh position={[0, -0.02, -0.22]} rotation={[0.35, 0, 0]}>
-              <boxGeometry args={[0.1, 0.26, 0.09]} />
-              <meshStandardMaterial color={ap.hairColor} roughness={0.85} />
-            </mesh>
-          )}
-          {ap.hairStyle === 'curly' && (
-            <>
-              <mesh position={[-0.14, 0.16, 0.08]}><sphereGeometry args={[0.09, 8, 8]} /><meshStandardMaterial color={ap.hairColor} /></mesh>
-              <mesh position={[0.14, 0.16, 0.08]}><sphereGeometry args={[0.09, 8, 8]} /><meshStandardMaterial color={ap.hairColor} /></mesh>
-              <mesh position={[0, 0.22, 0.02]}><sphereGeometry args={[0.1, 8, 8]} /><meshStandardMaterial color={ap.hairColor} /></mesh>
-            </>
-          )}
-          {ap.hairStyle === 'spiky' && (
-            <>
-              <mesh position={[-0.08, 0.25, 0.04]} rotation={[0.2, 0, -0.2]}><coneGeometry args={[0.06, 0.14, 5]} /><meshStandardMaterial color={ap.hairColor} /></mesh>
-              <mesh position={[0.06, 0.26, 0.02]} rotation={[0.1, 0, 0.2]}><coneGeometry args={[0.065, 0.16, 5]} /><meshStandardMaterial color={ap.hairColor} /></mesh>
-            </>
-          )}
-          {ap.hairStyle === 'bob' && (
-            <>
-              <mesh position={[-0.175, -0.02, -0.01]}><boxGeometry args={[0.06, 0.28, 0.26]} /><meshStandardMaterial color={ap.hairColor} /></mesh>
-              <mesh position={[0.175, -0.02, -0.01]}><boxGeometry args={[0.06, 0.28, 0.26]} /><meshStandardMaterial color={ap.hairColor} /></mesh>
-            </>
-          )}
+          <RoundedHair style={ap.hairStyle} color={ap.hairColor} />
+          <SculptedFace
+            headRadius={0.175}
+            skinColor={ap.skinTone}
+            browColor={ap.hairColor}
+            expression={runtime.expression}
+            mustache={profile.id === 'doorman'}
+          />
 
-          {/* Accessories */}
-          {ap.accessories.includes('glasses') && (
-            <group position={[0, 0.02, 0.162]}>
-              <mesh position={[-0.07, 0, 0]}><boxGeometry args={[0.1, 0.06, 0.015]} /><meshStandardMaterial color="#0f172a" wireframe /></mesh>
-              <mesh position={[0.07, 0, 0]}><boxGeometry args={[0.1, 0.06, 0.015]} /><meshStandardMaterial color="#0f172a" wireframe /></mesh>
-              <mesh position={[0, 0, 0]}><boxGeometry args={[0.04, 0.015, 0.015]} /><meshStandardMaterial color="#0f172a" /></mesh>
-            </group>
-          )}
+          {ap.accessories.includes('glasses') && <WireframeGlasses />}
+
           {ap.accessories.includes('headphones') && (
             <>
-              <mesh position={[0, 0.22, 0]}><boxGeometry args={[0.38, 0.035, 0.06]} /><meshStandardMaterial color="#334155" /></mesh>
-              <mesh position={[-0.185, 0.02, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.065, 0.065, 0.05, 10]} /><meshStandardMaterial color={profile.accentColor} /></mesh>
-              <mesh position={[0.185, 0.02, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.065, 0.065, 0.05, 10]} /><meshStandardMaterial color={profile.accentColor} /></mesh>
+              <mesh position={[0, 0.03, 0]} rotation={[0, 0, Math.PI / 2]}>
+                <torusGeometry args={[0.19, 0.016, 8, 20, Math.PI]} />
+                <meshStandardMaterial color="#334155" roughness={0.4} />
+              </mesh>
+              <mesh position={[-0.186, 0.0, 0]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.055, 0.055, 0.045, 12]} />
+                <meshStandardMaterial color={profile.accentColor} roughness={0.38} />
+              </mesh>
+              <mesh position={[0.186, 0.0, 0]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.055, 0.055, 0.045, 12]} />
+                <meshStandardMaterial color={profile.accentColor} roughness={0.38} />
+              </mesh>
             </>
           )}
+
           {ap.accessories.includes('cap') && (
-            <>
-              <mesh position={[0, 0.19, 0.02]}><cylinderGeometry args={[0.19, 0.2, 0.09, 12]} /><meshStandardMaterial color="#0f172a" /></mesh>
-              <mesh position={[0, 0.155, 0.19]}><boxGeometry args={[0.26, 0.025, 0.14]} /><meshStandardMaterial color="#0f172a" /></mesh>
-            </>
+            <group position={[0, 0.12, 0]}>
+              <mesh>
+                <cylinderGeometry args={[0.192, 0.178, 0.1, 18]} />
+                <meshStandardMaterial color="#0f172a" roughness={0.5} />
+              </mesh>
+              <mesh position={[0, -0.04, 0.175]} rotation={[0.18, 0, 0]}>
+                <boxGeometry args={[0.25, 0.024, 0.15]} />
+                <meshStandardMaterial color="#0b0f17" roughness={0.3} />
+              </mesh>
+              <mesh position={[0, 0.01, 0.186]}>
+                <boxGeometry args={[0.048, 0.048, 0.014]} />
+                <meshStandardMaterial color="#fbbf24" metalness={0.85} />
+              </mesh>
+            </group>
           )}
         </group>
 
-        {/* Floating nameplate + color-coded status indicator */}
+        {/* Clean floating nameplate */}
         {showLabels && (
-          <Html position={[0, 1.98, 0]} center distanceFactor={19} zIndexRange={[10, 0]}>
+          <Html position={[0, 1.98, 0]} center distanceFactor={22} zIndexRange={[10, 0]}>
             <button
               type="button"
               onClick={handleClick}
-              className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-slate-900/85 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-lg ring-1 ring-white/20 backdrop-blur-sm transition hover:scale-105 whitespace-nowrap cursor-pointer"
+              className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-slate-900/88 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-lg ring-1 ring-white/20 backdrop-blur-sm transition hover:scale-105 whitespace-nowrap cursor-pointer"
             >
               <span
                 className={`h-2 w-2 rounded-full ${runtime.status === 'working' ? 'animate-pulse' : ''}`}
-                style={{ backgroundColor: statusMeta.color }}
+                style={{ backgroundColor: profile.id === 'boss' ? '#fbbf24' : statusMeta.color }}
               />
               <span>{profile.shortRole}</span>
               <span className="text-[9px] font-medium text-slate-300">
-                {runtime.status === 'working' ? `${runtime.progress}%` : statusMeta.label}
+                {runtime.status === 'working'
+                  ? `${runtime.progress}%`
+                  : profile.id === 'boss'
+                    ? 'CEO'
+                    : statusMeta.label}
               </span>
             </button>
           </Html>

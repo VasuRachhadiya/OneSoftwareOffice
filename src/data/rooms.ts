@@ -57,11 +57,11 @@ export const ROOM_PRESETS: RoomPreset[] = [
   },
   {
     id: 'hr',
-    label: 'HR & Manager Cabin',
-    shortLabel: 'HR Cabin',
-    position: [12.2, 4.4, -4.8],
-    target: [13.2, 1.35, -15.2],
-    description: 'Glass-and-wood HR cabin with sprint velocity whiteboard and team rules',
+    label: 'HR & Manager Cabins',
+    shortLabel: 'HR / PM',
+    position: [11.2, 5.2, -3.2],
+    target: [11.4, 1.35, -14.8],
+    description: 'Separate glass-and-wood cabins for HR Lead (Elena) and Project Manager (Rohan)',
   },
   {
     id: 'reception',

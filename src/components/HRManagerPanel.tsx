@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Award, CheckCircle2, SlidersHorizontal, Users, X } from 'lucide-react';
-import { EMPLOYEES } from '../data/employees';
+import { EMPLOYEES, ON_LEAVE_EMPLOYEES } from '../data/employees';
 import { getMoodLabel, useOfficeStore } from '../store/useOfficeStore';
 import type { EmployeeId } from '../types/office';
 
@@ -30,9 +30,9 @@ export const HRManagerPanel: React.FC = () => {
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-extrabold text-slate-900">HR & Sprint Management Cabin</h2>
+              <h2 className="text-lg font-extrabold text-slate-900">HR &amp; Project Manager Cabins</h2>
               <p className="text-xs font-medium text-slate-500">
-                Elena Novak (HR / PM) • Live workload, personality bios & agent prompt rules
+                Elena Novak (HR Cabin) &amp; Rohan Mehta (Manager Cabin) • Roster, leave schedule &amp; prompt rules
               </p>
             </div>
           </div>
@@ -49,8 +49,10 @@ export const HRManagerPanel: React.FC = () => {
         {/* Summary KPIs */}
         <div className="grid grid-cols-3 gap-3 border-b border-slate-200/70 bg-white/50 px-6 py-3">
           <div className="rounded-xl bg-white/80 p-3 shadow-xs">
-            <div className="text-[11px] font-semibold text-slate-500">Total Staff</div>
-            <div className="text-xl font-extrabold text-slate-900">13 Employees</div>
+            <div className="text-[11px] font-semibold text-slate-500">Office Occupancy</div>
+            <div className="text-xl font-extrabold text-slate-900">
+              {EMPLOYEES.length + 19} Active • {ON_LEAVE_EMPLOYEES.length} Leave
+            </div>
           </div>
           <div className="rounded-xl bg-white/80 p-3 shadow-xs">
             <div className="text-[11px] font-semibold text-slate-500">Active Right Now</div>
@@ -184,6 +186,22 @@ export const HRManagerPanel: React.FC = () => {
                 {selectedRuntime.activityHistory.slice(0, 6).map((item, idx) => (
                   <div key={idx} className="rounded-xl bg-white/75 px-3 py-1.5 text-xs text-slate-600">
                     {item}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Employees currently On Leave (matches the ON LEAVE desks on the pod floor) */}
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/75 p-3.5">
+              <div className="mb-2 text-xs font-bold text-amber-900">
+                Employees Currently On Leave ({ON_LEAVE_EMPLOYEES.length})
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {ON_LEAVE_EMPLOYEES.map((slot) => (
+                  <div key={slot.id} className="rounded-xl bg-white/90 px-3 py-2 text-xs">
+                    <div className="font-bold text-slate-900">{slot.memberName}</div>
+                    <div className="text-[10px] text-slate-600">{slot.memberRole}</div>
+                    <div className="mt-0.5 text-[10px] font-semibold text-amber-800">{slot.leaveNote}</div>
                   </div>
                 ))}
               </div>
